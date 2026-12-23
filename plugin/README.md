@@ -1,0 +1,50 @@
+# Starting Monday
+
+Tell Claude your goals. Starting Monday turns them into real plans, checks what fits into your time, books the steps in your calendar and keeps track until you reach them.
+
+## Getting started
+
+1. Install the plugin.
+2. In Claude, open Settings, then Connectors, and connect Google Calendar.
+3. Open a new chat and say "My goals are…", then list them.
+
+To check that it works, ask "Starting Monday, are you there?"
+
+You need a paid Claude plan, because your goals are kept on a page with saved data. Without Google Calendar you still get the plans and the tracker, but nothing is booked.
+
+## What you can say
+
+| You want to | Say something like |
+|---|---|
+| Set up your goals | "My goals are: run 10 km in 50 minutes, learn Spanish, read 12 books" |
+| Plan a single goal | "Make a plan for learning the guitar" |
+| Add or remove a goal | "Add a goal: swim twice a week" or "Take the guitar off my list" |
+| See whether it all fits | "Are my goals realistic together?" |
+| Book or move steps | "Book the coming weeks" or "I can't on Wednesday" |
+| Report how it went | "I ran 5 km today" or "I missed my reading" |
+| Look ahead or back | "Morning check-in" or "Evening check-in" |
+| See your progress | "How are my goals going?" |
+
+## How it works
+
+- **A few questions, one yes.** It asks only what it needs, shows you the plan, and saves and books it after you agree.
+- **A gentle start.** The first weeks are short, easy steps. The plan grows when you keep up with it.
+- **An honest check.** If your goals need more time than you have, it says so and suggests what to extend, shrink or move. You decide.
+- **One tracker.** Every goal has its progress and its story on one page.
+
+Check-ins happen when you ask for them. This version doesn't send daily reminders by itself, but the calendar events it books come with a pop-up reminder.
+
+## Your data
+
+- Your goals, plans, progress and what you share about your routine are saved on an artifact page in your own Claude account. It is private unless you share it.
+- Starting Monday also keeps notes there about how to help you. Ask "What do you know about me?" to see them.
+- It reads your Google Calendar to find free time. It changes or removes only the events it booked itself.
+- The plugin has no server of its own, and its author receives none of your data. The tracker page loads its font from Google Fonts.
+
+## Good to know
+
+Starting Monday is a coach, not a doctor or a therapist. Talk to a professional about pain, an illness or a health condition before you follow a training plan.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
