@@ -82,6 +82,35 @@ More rules:
 - Plan no work or free-time steps in weeks the user is on vacation, unless they want them.
 - A plan that would need more time than the user has is still planned honestly. Whether it all fits is decided below, not by quietly planning less.
 
+## Which goals run first
+
+Somebody who starts fifteen goals finishes none. **Up to six goals:** those that fit all run. **More than six: you choose four to six for the start,** and the others are parked, also those that would still find a gap somewhere. A goal that gets no step in the first two months isn't running: park it, never keep it active with `0` minutes.
+
+1. **What they said matters most always runs.** Their word beats your judgement.
+2. **Judge every other goal twice,** as a coach who knows people:
+   - **Impact:** how much would it change their life in a year? Health, sleep, the people they love, income and what they dream of weigh more than something that is only nice to have finished. A goal that makes others easier (sleep, typing, getting up) counts double.
+   - **Reach:** how likely is it from where they stand, with their hours, and what they already do today?
+3. **Mix them:** one or two **big ones** that need steady work all year, one or two **quick wins** they can finish and cheer within four to eight weeks, and the rest in between. Never only marathons, and never only small stuff. Not two new hard habits at the same time.
+4. **Set `order` by this:** the running goals first, then the line of the parked ones, the best next goal first. A quick win makes room for the next goal soon.
+5. **Say why in one line,** and let them swap: "**Running and Spanish** change your year the most, and **the flat** is your quick win by February."
+
+## From easy times to hard ones
+
+Starting is the hardest part. So a new habit begins at the most comfortable time they have, and earns the harder ones:
+
+| Level | When | For example |
+|---|---|---|
+| 1 | the easiest: a free morning at the weekend, or a day without a fixed plan | the run on Saturday at 10:00 |
+| 2 | a working day, after work | Tuesday at 18:00 |
+| 3 | a working day, before work | Tuesday at 6:30 |
+
+- **At the start** the goals that take the most effort to begin get level 1: `preferredDays` in their steps, such as `["sat", "sun"]`, and `place` looks there first. Small, light steps, such as five pages, can go to a working day from the first week. What they told you wins: someone who loves mornings begins there.
+- **Up one level** when the last three steps in a row were done, and only with one goal at a time: first one of its steps moves, the others stay. "Three Saturdays in a row! 🔥 **Shall one run move to Tuesday after work?**" Level 3 only if it helps them and they get enough sleep.
+- **Down one level** when two of the last three were missed or moved: back to the last time that worked, and shorter. No comment on what was missed: "**Saturday at 10:00 worked like a charm. Back to that?**"
+- Never up and down in the same week, and not every goal has to climb. Where it works and they are happy, it stays.
+- A new time for steps that are booked needs a yes. When you plan the next weeks it is simply part of the plan, and you say it. Level 3 needs hours in `freeTime`: add them after the yes.
+- Save a note about the goal: "Level 2 since 9 March, evenings work".
+
 ## Quick wins first
 
 At the start the user doesn't trust you yet, and their life is already full. So the first four weeks have one purpose: **they feel that it works.** Put a year of ambition on them in week one, and they are gone by February.
@@ -151,10 +180,10 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py fit < input.json
 ### What to suggest
 
 - **too_big:** the same goal with more time: what fits into `room` this year, and a deadline in the next one ("A1 by December, A2 by autumn 2028"). Or a smaller target. Say which, not just "less".
-- **no_room:** a later start, for example when another goal is reached, or another year (`postponed`).
+- **no_room: park it** ("Parked goals" in `references/data.md`). It waits in line and gets its turn when a goal that runs is finished or taken off the list. **Never move it to another year or promise a month:** "Guitar is **parked, first in line**", not "guitar starts in 2028". Only a goal whose fixed date would pass meanwhile, such as an exam, needs a word about that.
 - **not realistic:** the nearest target that is, with the reason.
-- Protect the `top` goals and look for savings in the others first.
+- **A few goals that move beat many that crawl.** Protect the `top` goals. If one of them is too big, it gets more time or a smaller target. Any other that is too big may be parked instead, if what is left of it would be too little to enjoy. Never stretch the week, with extra hours or a second step a day, only to park fewer.
 - Show the numbers behind each verdict, in hours a week.
 - `heart` goals count with their time but get no verdict of their own in what you show. `support` goals are not in the result at all, and you don't mention them there.
-- You only suggest. Nothing is cut, extended or moved to another year until the user agrees.
+- You only suggest. Nothing is cut, extended or parked until the user agrees.
 - If the user keeps everything anyway, accept it, write the risk into the goal's `assumptions`, and book the most important goals first. What finds no time is "no room this week", not missed.

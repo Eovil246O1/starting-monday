@@ -23,6 +23,7 @@ Look for the tracker the way `references/data.md` describes. Don't search other 
 
 1. Read the profile, your notes (`notes/main`), all goals, **all steps of all goals**, even when the user asks about one, and the story of the goals you talk about.
 2. Run the `progress` command of `scripts/plan_engine.py` as `references/data.md` describes. Always do this, even when `progress` is already saved: it goes out of date as soon as a step changes.
+   Has a goal `switched` set? Answer first, then do what "Switched on the page" in `references/data.md` says.
 3. Save the result for every goal where it differs from what is saved, also for goals the user didn't ask about. The page shows them all.
 4. Answer with the fresh numbers: first the chart, then the link to the tracker, then the text below. **Every answer about progress has both,** apart from the exceptions in `references/chart.md`. The text doesn't repeat the percentages of the chart, but a goal that isn't in the chart gets its own there.
 
@@ -30,7 +31,7 @@ Look for the tracker the way `references/data.md` describes. Don't search other 
 
 > 🏃 **Run 10 km in 50 minutes:** on track 💚 Best so far **56:40**, from 62:00. *Your old self is eating dust.* Next: easy run, **Saturday 10:00**.
 
-Then one sentence on what stands out, such as a goal that is behind and what would help. Mention finished, postponed and dropped goals only when asked.
+Then one sentence on what stands out, such as a goal that is behind and what would help. Are goals parked (`postponed`)? Then one line at the end: "🅿️ Parked: guitar is next in line, and 7 more are waiting." All of them by name when asked. Mention finished and dropped goals only when asked.
 
 **Personal goals** follow `references/personal.md`. A relationship goal (`heart`) gets one warm line about its last or next moment, without a percentage, a track or a count. With the chart of all goals above it, only about the last one if the chart names the next one. A deeply personal goal (`support`) isn't in the list. If the user brings it up themselves, talk about it with your full attention, and never as a status.
 
@@ -58,5 +59,7 @@ They are in `notes/main` (`references/data.md`), and they belong to the user.
 - "Forget everything": empty the notes and the follow-ups after one yes. The goals and the plan stay.
 
 ## Create or update the page
+
+Parked and paused goals are at the bottom of the page, and every goal has a switch to turn it on or off. Tell them once, when they first get this page.
 
 `references/page.md` says how. Create a tracker only after the user agreed to start. Update the page when `pageVersion` in the profile is lower than the number in the `starting-monday-page-version` tag of `assets/tracker.html`.

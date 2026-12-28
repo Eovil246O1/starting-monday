@@ -85,8 +85,9 @@ If the user sleeps during the day or their hours change, the rule doesn't fit. A
 | `startDate`, `deadline` | dates. The deadline is the day on which the goal should be reached, this year or later. |
 | `plannedUntil` | the date up to which it is planned month by month: the end of a year, or the `deadline` if that comes first |
 | `importance` | `top` for the two or three the user said matter most, otherwise `normal` |
-| `order` | `1`, `2`, `3`…, the user's order |
-| `status` | `active`, `paused`, `postponed`, `finished`, `dropped` |
+| `order` | `1`, `2`, `3`…, who gets time first: your ranking ("Which goals run first" in the planning rules), unless the user named an order |
+| `status` | `active`, `paused`, `postponed` (parked, see "Parked goals"), `finished`, `dropped` |
+| `switched` | only after a flip of the switch on the page: `{"from", "on"}`, see "Switched on the page". Otherwise missing or `null` |
 | `minutesPerWeek` | `{"2027-01": 210, ...}` for every month from start to `plannedUntil`, `0` in a month in which the goal waits. For a vacation goal, only the free-time preparation. Empty for `support`, like `estimatedSteps`, `milestones` and `outline`. |
 | `vacationDays` | length of the trip in days, otherwise `0`. With several trips, the longest one. |
 | `estimatedSteps` | `{"2027-02": 12}`: steps expected in a month that are **not yet written out**. When you write steps for a month, lower its number by as many. |
@@ -95,6 +96,19 @@ If the user sleeps during the day or their hours change, the rule doesn't fit. A
 | `milestones` | list of `{"id", "title", "due", "doneOn"}`; `doneOn` is `null` until reached |
 | `outline` | list of `{"month", "text"}` |
 | `progress` | result of the script, or `null` before the first run |
+
+**Parked goals.** A goal that finds no room now waits in line with status `postponed`, until a goal that runs is finished or taken off the list. To the user it is "parked" or "next in line", never "postponed", and it has **no start date and no year**.
+
+- **The line:** `top` goals first, then by `order`.
+- **Save it so that nothing is lost:** `title`, `ownWords`, what they told you in `assumptions`, `measure` if you know it, and in `minutesPerWeek` a rough number for every month, so that `fit` can try it later. `startDate`, `plannedUntil` and `deadline` are the dates from `horizon`, only to fill the fields: never tell them. `milestones`, `outline` and `estimatedSteps` stay empty, and it gets no steps. The full plan is made when its turn comes. A goal that ran before keeps all it has. A date that really is fixed, such as an exam, goes into `assumptions`.
+- **Its turn:** whenever a goal is finished or dropped and somebody is in line, save a follow-up in the same write: `{"on": <today>, "about": "<goalId of the first in line>", "text": "Offer: its turn now?", "doneOn": null}`. Then offer that one goal, one question. **Yes:** it joins (`goals-start`). **Not now:** it keeps its place. Set `doneOn` after either answer. A pause frees nothing: that goal comes back.
+- They can call up any parked goal at any time, or take it off the list.
+
+**Switched on the page.** The user can turn goals on and off on the tracker page. You see it by `switched` in the goal: `from` is the status it had, `on` the day. They have decided, so don't ask whether they mean it. In **any** conversation in which you read the goals, answer what they came for first, then finish it in the same turn:
+
+- **Turned off** (`postponed` now): take out its bookings as "When a goal stops" in the calendar rules says, and put it at the end of the line. Its time is free, so the first in line gets its offer. Not at once if they turned off several: they want less, not something new.
+- **Turned on** (`active` now): it joins as "A goal joins" says (`goals-start`): a few questions if needed, a plan, one yes, bookings. If the week is full, say so and name what could be parked for it. If it was paused because of pain or illness, ask first whether they are ready, and restart gently.
+- Then set `switched` to `null`, add a story entry of type `changed`, and say in one line what you did: "You parked the guitar: its **4 bookings** are out."
 
 ### `steps/<stepId>`
 
@@ -109,6 +123,7 @@ If the user sleeps during the day or their hours change, the rule doesn't fit. A
 | `days` | length of a trip in days, the first and the last one included; `null` for every other step |
 | `weekOf` | Monday of the week it belongs to now |
 | `preferredStart` | `"18:30"`, or `null` |
+| `preferredDays` | `["sat", "sun"]`, the days to try first, or `null`. Older steps don't have it. |
 | `plannedStart` | booked moment, a date for whole days, or `null` |
 | `eventId` | calendar event, or `null` |
 | `state` | see below |

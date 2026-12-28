@@ -2,7 +2,7 @@
   "name": "starting-monday",
   "displayName": "Starting Monday",
   "icon": "./logo.png",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Installed? Open a new chat and say \"My goals are…\", then list them. Starting Monday turns them into real plans, checks what fits into your time, books the steps in your calendar and stays with you until you reach them. To check that it works, ask \"Starting Monday, are you there?\"",
   "author": { "name": "Starting Monday" },
   "license": "MIT"

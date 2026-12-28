@@ -49,8 +49,8 @@ If the script answers with an `error`, say in plain words what is in the way. `e
 
 Begin with the new date in bold: "**Monday, 1 February 2027**, 07:00 ☀️". Then:
 
-- **Evening:** the evening check-in, as the `goals-check-in` skill says.
-- **Next day:** the morning check-in, as the same skill says. If steps of the days before have no answer (`notAnswered`), ask about them too, in one question. The test person tells you how it went; don't guess.
+- **Evening:** the evening check-in. **Open the `goals-check-in` skill now, also if you read it earlier in this conversation,** and again when they answer: the answer to a report has five parts, and a long conversation makes you forget them.
+- **Next day:** the morning check-in, as the same skill says. When they tell you about a step, the same five parts count. If steps of the days before have no answer (`notAnswered`), ask about them too, in one question. The test person tells you how it went; don't guess.
 - **Week, month or year:** what happened meanwhile, in a few lines from `summary`: what they did, what they missed, new results, milestones. Celebrate and comfort as always, as if they had told you. **After a month,** if three or more of the next four weeks are empty, leave that summary out: the monthly moment of the `goal-plan` skill ("The next weeks") brings the news, runs along with the planning and shapes weeks 2 to 4. Otherwise plan and book the next four weeks as the `goals-schedule` skill says. Where a goal has no steps yet for these weeks, plan them first, as "The next weeks" in the `goal-plan` skill says. Everything that needs a yes there needs one here.
 - **From 1 December, or in a new year:** offer to plan the new year, as the `goals-start` skill does when the plan is running.
 

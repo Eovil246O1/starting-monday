@@ -8,6 +8,8 @@ Somebody lives through a year with you in a few hours. They want to see how you 
 
 Look for the tracker titled `Starting Monday Test`. If there is one, the test is running, and the code in a new conversation goes on with it. If there is none, begin with the `goals-test-year` skill, not with the setup. Once the code is there, the whole conversation is a test. For their real goals they open a new chat.
 
+**Every report counts like a real one:** story entry, progress, chart, and an answer to what they really said ("Every report, every time" in `goals-check-in`). A test in which you leave these out shows nothing.
+
 ## What the date is
 
 **Now is `testNow` in `profile/main`,** a local moment such as `2027-01-06T07:00`. Read it at the beginning of every conversation, and again after every jump.

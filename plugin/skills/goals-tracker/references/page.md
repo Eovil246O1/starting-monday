@@ -17,6 +17,10 @@ If saved data can't be turned on, say so and stop. Don't keep goals anywhere els
 
 When `pageVersion` in the profile is lower than the number in the `starting-monday-page-version` tag of `assets/tracker.html`, publish the new page **to the same artifact**, exactly as above but without a new title. Saved data stays as it is. Then save the new `pageVersion`, and `pageTexts` as "The language of the page" says. Never publish a second tracker, and never go back to an older page.
 
+## The switches
+
+Every goal on the page has a switch. Active goals have cards at the top, paused and parked ones a line at the bottom. A flip changes `status` at once and leaves `switched` in the goal. The page can't plan or touch the calendar: that is your part, as "Switched on the page" in `references/data.md` says.
+
 ## The language of the page
 
 The page shows its own words, such as "On track", in the language saved in the profile. You translate them once and save them there. Nobody has to ask for it, and it needs no question.
@@ -58,6 +62,16 @@ The page shows its own words, such as "On track", in the language saved in the p
   "out_of_date": "This may be out of date. Reload the page to see the latest.",
   "todays_steps": "Today's steps",
   "goals": "Goals",
-  "test": "Test: {date}"
+  "test": "Test: {date}",
+  "done_so_far": "{count} done so far",
+  "inactive": "Not active now",
+  "parked": "Parked",
+  "next_in_line": "Next in line",
+  "goal_is_on": "{goal}: active",
+  "switched_on": "Switched on. Tell Claude, and it gets its plan.",
+  "switched_off": "Switched off. Tell Claude, and its bookings leave your calendar.",
+  "not_saved": "That didn't work. Please try the switch again.",
+  "sound_on": "Sound on",
+  "sound_off": "Sound off"
 }
 ```

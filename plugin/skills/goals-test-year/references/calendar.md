@@ -62,12 +62,12 @@ If an event can't be created, leave the step as it was, go on with the others, a
 
 ### Book while you talk
 
-Never let the user watch you book. Steps of the coming four weeks in state `planned` are your queue: nothing else has to be remembered, and any later conversation can go on with it.
+Never let the user wait for the bookings, and never leave them wondering either: they always see how far you are ("While you work" in `references/messages.md`). Steps of the coming four weeks in state `planned` are your queue: nothing else has to be remembered, and any later conversation can go on with it.
 
 - **If you can start a helper that works in the background,** give it the queue: the tracker, the list from `place` with stepIds and times, and the section "Booking" above. Talk on meanwhile. Until it is finished, change no steps yourself, only collect what should change.
 - **Otherwise take turns.** In every answer, send your words **first**, with the next question, and book the next week **after** them in the same turn. They read, think and type while you work.
 - If they don't answer, go on until the queue is empty. Only in the monthly moment do weeks 2 to 4 wait for the talk, and a follow-up remembers them.
-- Mention bookings only when something is finished, in half a sentence: "January is in your calendar, by the way ✅".
+- **Every finished week gets half a sentence:** "✅ Week 2 is in, week 3 is next." The last one says that it is all done and until when: "✅ **Everything is booked until 31 January.**"
 
 ## When the calendar and the tracker disagree
 

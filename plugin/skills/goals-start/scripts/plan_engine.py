@@ -23,6 +23,7 @@ place     also "start", "end", "busy" -> {"placed": [...], "unplaced": [...]}
 
 "show" is "overview" for all active goals, or a list of goal IDs. With a list, "gain" can be a text
 such as "gained today, {points}": it says how far a goal has moved since its saved "progress".
+"done", such as "{count} done so far", adds how many steps of each goal are done.
 
 "busy" is what is in the calendar: [{"start", "end", "allDay": false, "free": false}].
 
@@ -155,6 +156,7 @@ def progress(goal, steps, today):
 
 # --- chart -----------------------------------------------------------------
 GAIN_TEXT = "gained today, {points}"
+DONE_TEXT = "{count} done so far"
 BAR_BLOCKS = 10  # characters in a bar made of text
 
 # The finished picture comes first. It only moves where nobody has asked for less motion.
@@ -189,7 +191,7 @@ CHART_STYLE = """
 """
 
 
-def chart(goals, steps, today, show, gain=None):
+def chart(goals, steps, today, show, gain=None, done=None):
     """The same progress twice: a finished drawing (HTML), and text for apps that can't show one."""
     overview = show == "overview"
     if overview:
@@ -205,6 +207,8 @@ def chart(goals, steps, today, show, gain=None):
         return {"shown": [], "drawing": None, "text": ""}
     if gain and "{points}" not in gain:
         gain = GAIN_TEXT
+    if done and "{count}" not in done:
+        done = DONE_TEXT
     drawn, written = [], []
     for g in chosen:
         mine = [s for s in steps if s["goalId"] == g["goalId"]]
@@ -217,9 +221,12 @@ def chart(goals, steps, today, show, gain=None):
         fresh = progress(g, mine, today)
         now, before = fresh["completion"], _before(g, fresh)
         points = now - before if gain and not overview and before is not None else 0
-        drawn.append(_draw_goal(title, now, points, gain))
+        # Most steps don't move the percentage, but every one of them moves this number.
+        count = _one_line(done).replace("{count}", str(fresh["stepsDone"])) if done and fresh["stepsDone"] else ""
+        drawn.append(_draw_goal(title, now, points, gain, count))
         written.append("**%s**\n%s %d%%" % (title, _text_bar(now), now)
-                       + ("\n*%s*" % _one_line(gain).replace("{points}", "+%d" % points) if points > 0 else ""))
+                       + ("\n*%s*" % _one_line(gain).replace("{points}", "+%d" % points) if points > 0 else "")
+                       + ("\n✓ %s" % count if count else ""))
     return {"shown": [g["goalId"] for g in chosen],
             "drawing": '<div class="sm-chart"><style>%s</style>%s</div>' % (CHART_STYLE, "".join(drawn)),
             "text": "\n\n".join(written)}
@@ -257,12 +264,14 @@ def _draw_moment(title, following):
     return '<div class="sm-goal"><div class="sm-title" dir="auto">%s</div>%s</div>' % (html.escape(title), line)
 
 
-def _draw_goal(title, now, points, gain):
+def _draw_goal(title, now, points, gain, count=""):
     title, new, line = html.escape(title), "", ""
     if points > 0:
         new = '<div class="sm-new" style="width:%d%%"></div>' % points
         words = html.escape(_one_line(gain)).replace("{points}", "<b>+%d</b>" % points)
         line = '<div class="sm-soft sm-gain" dir="auto"><em>%s</em></div>' % words
+    if count:
+        line += '<div class="sm-soft" dir="auto">✓ %s</div>' % html.escape(count)
     return ('<div class="sm-goal"><div class="sm-head"><div class="sm-title" dir="auto">%s</div>'
             '<div class="sm-percent">%d%%</div></div><div class="sm-bar" role="img" aria-label="%s: %d%%">'
             '<div class="sm-now" style="width:%d%%"></div>%s</div>%s</div>'
@@ -631,6 +640,7 @@ def _in_order(placed, steps, diary, taken, number):
                 one, two = steps[a["stepId"]], steps[b["stepId"]]
                 if (one["goalId"] != two["goalId"] or one["kind"] != two["kind"]
                         or one["preferredStart"] != two["preferredStart"]
+                        or one.get("preferredDays") != two.get("preferredDays")
                         or not (number(one) < number(two) and a["start"] > b["start"])):
                     continue
                 others = _merge(taken + [diary.around(p) for p in timed if p is not a and p is not b])
@@ -734,14 +744,16 @@ class _Diary:
                 "end": end.isoformat(timespec="minutes"), "allDay": False}
 
     def rank(self, step, day, begin):
-        """Best first: the preferred time, a day's rest from the same goal, few steps that day, after
+        """Best first: a preferred day, the preferred time, a day's rest from the same goal, few steps that day, after
         the goal's earlier steps, few steps the day before and after, early in the week."""
+        wanted = step.get("preferredDays")
+        off_day = bool(wanted) and DAYS[day.weekday()] not in wanted
         off_wish = bool(step.get("preferredStart")) and begin != _at(day, step["preferredStart"])
         beside = sum(step["goalId"] in self.on_day.get(day + timedelta(days=i), []) for i in (-1, 1))
         week = [_date(step["weekOf"]) + timedelta(days=i) for i in range(7)]
         before = any(d > day for d in week if step["goalId"] in self.on_day.get(d, []))
         near = sum(len(self.on_day.get(day + timedelta(days=i), [])) for i in (-1, 1))
-        return off_wish, beside, len(self.on_day.get(day, [])), before, near, day
+        return off_day, off_wish, beside, len(self.on_day.get(day, [])), before, near, day
 
     def entries(self, kind):
         return self.profile["freeTime" if kind == "free" else "workHours"]
@@ -1000,6 +1012,12 @@ def _check_goal(f, doc_id):
     f.choice("importance", ("top", "normal"))
     f.whole("order")
     f.choice("status", GOAL_STATUS)
+    if "switched" in f.doc:  # written by the page when the user flips a goal's switch
+        switched = f.object("switched", null=True)
+        if switched:
+            switched.choice("from", GOAL_STATUS)
+            switched.date("on")
+            f.add(switched)
     minutes = _check_by_month(f, "minutesPerWeek")
     if style == "support":
         for name in ("minutesPerWeek", "estimatedSteps", "milestones", "outline"):
@@ -1068,6 +1086,9 @@ def _check_step(f, doc_id):
     if week and _date(week).weekday() != 0:
         f.problem("weekOf", "%s is not a Monday" % week)
     f.clock("preferredStart", null=True)
+    if "preferredDays" in f.doc:  # older steps don't have it
+        f.get("preferredDays", lambda v: isinstance(v, list) and all(d in DAYS for d in v),
+              'a list of days like ["sat", "sun"]', null=True)
     f.moment("plannedStart", null=True)
     f.text("eventId", null=True)
     f.choice("state", STEP_STATE)
@@ -1133,7 +1154,7 @@ def _run_progress(data):
 
 def _run_chart(data):
     return chart(_collect(data, "goals", "goalId"), _collect(data, "steps", "stepId"), data["today"],
-                 data["show"], data.get("gain"))
+                 data["show"], data.get("gain"), data.get("done"))
 
 
 def _run_month(data):

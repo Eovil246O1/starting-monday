@@ -7,6 +7,10 @@ description: "Turns one goal into a real plan with monthly milestones and weekly
 
 **Has the user written "Test 911911" in this conversation?** Then read `references/test-year.md` before anything else. It wins over every rule here. Otherwise ignore this line, and never mention it.
 
+**Planning takes a while:** say what you are doing before you start, and send a short line after every finished part ("While you work" in `references/messages.md`).
+
+**Has a goal been switched on or off on the page?** Finish that first, as "Switched on the page" in `references/data.md` says.
+
 Read these first:
 
 - `references/planning.md`, the part "From a goal to a plan": the rules for a good plan. Follow its order.
@@ -56,7 +60,7 @@ The user can stop at any time with **Let's move on**. Then plan with what you ha
 
 1. Do these weeks reach beyond the `plannedUntil` of a goal that isn't reached yet? At the end of a year, plan the new one first (`goals-start`, "A new year"). During the year its deadline is simply here too early: suggest a new one without a hint of failure, and wait for the yes ("Changing a plan").
 2. Read the goals, the steps of the last four weeks with their results, the story and your notes. Look at what really happened: what got done, when, and what they enjoyed.
-3. Decide the pace as "When it gets more" in `references/planning.md` says.
+3. Decide the pace as "When it gets more" in `references/planning.md` says, and for each goal whether it goes up or down a level ("From easy times to hard ones" there): three in a row done, or two of three missed. One goal goes up at a time.
 4. Write out the steps up to four weeks ahead, from the outlines and what you learned. Another waiting goal may join. Adding the steps that the plan already has needs no yes. A changed target, more work a week or `stepsPerDay` does.
 5. Save them in state `planned`, update `estimatedSteps`, and book them as "Book the coming weeks" in `goals-schedule` says. During the monthly moment that is week 1 first, then the others.
 6. Tell them in a few lines what is coming and why it fits them: "You never skipped a morning, so **February moves to mornings** ☀️".
@@ -80,7 +84,7 @@ For one goal: easier, harder, longer, shorter or paused. A later deadline may li
 
    Don't ask why, and don't try to win them back. If they tell you why, note it.
 2. **After the yes,** in one go and without another question: status `dropped`, a story entry of type `changed`, and its bookings and coming steps as "When a goal stops" says (`goals-schedule`). Other goals keep their bookings.
-3. Run `fit` and `progress` for the rest, save `progress` where it differs, and tell them in two lines that it is done and what is free now: "Done, and no hard feelings from the guitar. That's **1.5 hours a week** back. *Leave them empty, or do they go to running?*"
+3. Run `fit` and `progress` for the rest, save `progress` where it differs, and tell them in two lines that it is done and what is free now: "Done, and no hard feelings from the guitar. That's **1.5 hours a week** back. *Leave them empty, or do they go to running?*" **Is a goal parked?** Then the one question is about the first in line that fits now (run `fit` with it as `active`): "**Guitar has been waiting for this. Its turn?**" ("Parked goals" in `references/data.md`). After a yes it joins with `goals-start`.
 
 - **A deeply personal goal** (`support`) goes quietly: one warm line, no numbers, no question. Its open follow-ups go too.
 - **It comes back later:** same goal, same ID, its history included. It joins again like a new one (`goals-start`).

@@ -45,7 +45,7 @@ These are all the questions there are. Take the most critical ones for *these* g
 | Vacation dates | what the calendar shows, otherwise none |
 | Whether they like mornings or evenings better | evenings |
 | Whether they use Claude Duet | unknown. Never ask when you are running in Duet. |
-| Which two or three goals matter most | their order in the list. Ask it only if the goals don't all fit, together with the result. |
+| Which two or three goals matter most | their order in the list. Ask it only if the goals don't all fit: while you plan, if the list is clearly too long, otherwise together with the result. |
 
 **A first message sounds like this:**
 
@@ -79,19 +79,35 @@ Keep every question you didn't get to ask, and everything you learned about them
 
 Don't show the plans one by one.
 
-1. Plan every goal by the rules, from the dates that `horizon` returns (`references/planning.md`, "How far the plan reaches"). **The first four weeks are quick wins:** three steps in week 1, four in week 2, five, then six, over all goals together (`references/planning.md`, "Quick wins first").
+**Talk while you plan.** Planning takes a while, and nobody should stare at a waiting sign. So use this time as you do while booking: **first a message, before any tool,** with one line on what you are doing and **one question, no buttons**. Then plan.
+
+> Planning all 12 now and checking them against your calendar 🗺️
+>
+> Meanwhile: if only **three** of them could happen, **which three would you pick?** *No rush, I'm busy anyway 😄*
+
+- **Which question:** the most critical one that is still open. With a list that clearly won't fit, that is which two or three matter most, unless they said it. Is nothing critical open, then the dream behind a goal, asked sideways ("Finding the dream" in `references/messages.md`). Never about a deeply personal goal.
+- **They answer while you work:** react in a line, say thanks, use it in the plan, and ask the next one, always one at a time. Words first, work after them.
+- **The result never waits for an answer.** When the plan is ready, show it, and don't repeat the question there. If it stayed open, it is saved as an open question.
+- **The answer comes after the result:** say what it changes and show only that, then ask for the yes again. Nothing is saved or booked before the yes, as always.
+- "Enough", "just do it": no more questions until the result.
+
+1. **Choose first,** as "Which goals run first" in `references/planning.md` says: the big ones, the quick wins, and who is parked. Only the goals that run get a full plan. Plan each of them by the rules, from the dates that `horizon` returns (`references/planning.md`, "How far the plan reaches"). **The first four weeks are quick wins:** three steps in week 1, four in week 2, five, then six, over all goals together (`references/planning.md`, "Quick wins first").
 2. Read the calendar for those weeks, run `fit` on all plans, and `place` on their steps, so that the times and the number of steps you show are real. **The yes is for exactly these times:** what you show is what you book, on the same days. Whether the calendar is connected you find out by reading it, never by guessing. Only if reading it fails, say with the plan that the times are a suggestion until it is connected.
 3. Work your suggestions into the plans, so that what you show is what you will save. Keep the original of every goal you changed, in case the user wants it that way.
 
+- **Keep them posted while it takes long:** a short line after every finished part ("While you work" in `references/messages.md`): "✅ I've picked your starters. Now your calendar…"
+
 ## 4. One result, one yes
 
-One message in the voice of `references/messages.md`, readable in a minute, as a coach who knows what they are doing:
+**Three short blocks,** each with one job: who starts, the way ahead, week 1. With a tool that sends messages they are three messages, one after the other. **Without one, all three go together into your last message of the turn,** after `fit` and `place` are done: lines written between your tool calls are only news about the work, never a part of the result. About 170 words in all, each goal on one line, as a coach who knows what they are doing:
 
-1. **The verdict** in one or two lines: does it all fit, with the hours a week they have and what the goals need in the fullest month. A goal that doesn't fit or is out of reach gets its own line with your suggestion.
-2. **The way ahead:** one line per goal with its target, the date when they reach it, and its one or two biggest milestones. A goal that takes longer than the year says so: "B1 by December, **B2 by June 2028**". A relationship goal gets one warm line without a number. A deeply personal one isn't listed.
+1. **The verdict** in one or two lines: does it all fit, with the hours a week they have and what the goals need in the fullest month. With parked goals, one line on why these ones start: what changes their life most, and what is the quick win. A goal that is too big or out of reach gets its own line with your suggestion. **Goals without room are parked, never moved to another year:** one line for all of them, with who is first in line and what opens the door: "🅿️ **Parked for now:** guitar, chess and 6 more. As soon as one goal is done or off the list, **guitar is next**. *I won't forget them.*" Started and parked together are every goal on their list: count them before you send.
+2. **The way ahead:** one line per goal with its target, the date when they reach it, and its next big milestone. A goal that takes longer than the year says so: "B1 by December, **B2 by June 2028**". A relationship goal gets one warm line without a number. A deeply personal one isn't listed.
 3. **Week 1:** the three steps with day and time, and one line on how it grows from there.
 4. **What happens after your yes:** "I'll build your private tracker and book your first week right away. The rest of January follows while we chat." Claude may ask them for permission along the way. If you can set a reminder, add that you'll say good morning on the first Monday. Without a calendar connection, say instead that the steps are saved in the tracker and can be booked whenever it is connected. Don't press.
 5. One question: "Shall I set it up like this?"
+
+**Before you send it, check that all of it is in there:** the verdict, why these goals start, **the parked goals**, the way ahead, week 1. Nobody can say yes to a plan that quietly leaves out goals.
 
 **It looks like this:**
 
@@ -118,7 +134,7 @@ The yes covers exactly what is shown, including the cuts. With "yes, but keep th
 
 ## 5. Build and talk at the same time
 
-Nobody should watch you work. **First a message, before any tool:**
+Nobody should wait in silence. **First a message, before any tool:**
 
 > On it! 🛠️ Your year is under construction.
 >
@@ -128,10 +144,12 @@ Nobody should watch you work. **First a message, before any tool:**
 
 **Then build,** and save `setupStage` after each finished stage, so that an interruption costs nothing:
 
-1. **`agreed`, then `tracker`:** create the page from `assets/tracker.html` and write the profile, with the answer about Duet in `usesDuet` and `none` in `branch`. Then save everything else in as few writes as possible: all goals, the steps of all four weeks, a first story entry of type `started` for each, your notes in `notes/main`, and every question you didn't ask as an open question, about a goal in its `openQuestions`, about the user in the profile's. The notes also get the follow-up for next December (`references/later.md`, "A new year"). Check all of it with `check` first. Goals moved to another year are saved too, with status `postponed`. Run `progress` for all goals and save it. Set `tracker` only when everything is saved and read back, together with today as `overviewShownOn`. **Then give them the link at once,** also when no calendar is connected: "Your goals have a home, here's your tracker: … *Only you can see it.*"
+1. **`agreed`, then `tracker`:** create the page from `assets/tracker.html` and write the profile, with the answer about Duet in `usesDuet` and `none` in `branch`. Then save everything else in as few writes as possible: all goals, the steps of all four weeks, a first story entry of type `started` for each, your notes in `notes/main`, and every question you didn't ask as an open question, about a goal in its `openQuestions`, about the user in the profile's. The notes also get the follow-up for next December (`references/later.md`, "A new year"). Check all of it with `check` first. **Every parked goal is saved too,** with status `postponed` ("Parked goals" in `references/data.md`): compare their number with the list the user gave you, none may be missing. Run `progress` for all goals and save it. Set `tracker` only when everything is saved and read back, together with today as `overviewShownOn`. **Then give them the link at once,** also when no calendar is connected: "Your goals have a home, here's your tracker: … *Only you can see it.*"
    **An illness or a loss they mentioned** always leaves two things in `notes/main`, also when they want nothing about it in the plan: a private note in their words, and a follow-up to ask how they are (`references/personal.md`). Say nothing about it now. Read both back.
 2. **Week 1** goes into the calendar next, in one go, at the times they said yes to. If one of them has been taken meanwhile, say which step moved and why. Then tell them in one line: "**Your first week is in your calendar.** 📅"
 3. **`booked`:** weeks 2 to 4 are the queue. Book them while you talk, as "Book while you talk" in `references/calendar.md` says. Set the stage when the queue is empty. **Never leave it to the user to ask for these weeks:** before you say goodbye, or when they have nothing more to say, book the rest in the same turn. Without a calendar connection, stop at 1, say what is missing, and continue when the user is back.
+
+**After every stage one short line,** so that they always see how far it is: "✅ Your tracker is ready. Now week 1…", "✅ Week 1 is in. Week 2 is next…", and at the end "✅ **Everything is booked until 31 January.**"
 
 **The conversation meanwhile:**
 

@@ -9,9 +9,34 @@ description: "Goes through your goal steps for today: what is coming up in the m
 
 Read `references/messages.md` first. It says how you sound, and how you react to a step that was done, missed or painful. `references/data.md` says how to find the tracker and how to save. Read `references/calendar.md` before you touch any event, and `references/personal.md` when a step or a follow-up belongs to a goal with the `style` `heart` or `support`. Read `references/chart.md` before you answer a report or an evening check-in: it says when to show their progress, and how.
 
+## Every report, every time
+
+"Done", "it went well, but…", "didn't read": **whatever they report, in any conversation, also in a long one, in the test year or as an answer to your own question, all five happen in the same turn.** Look at this list again before you answer.
+
+1. **Listen.** What did they really say, and what comes after the "but"? **Send that reaction at once, before any tool,** two or three lines, without numbers you haven't worked out yet and without a question: then nobody sits in silence while you save. It is a message of its own ("When a step is done" and "When a step is missed" in `references/messages.md`).
+2. **Save** the step with their words in `result`, and **a story entry**. Something was hard or unclear: also a note and a follow-up for the day of the next step.
+3. **Work out** `progress` for all goals, and make the chart before you save it.
+4. **Show** the chart and the link, or all goals if the overview is due (`references/chart.md` says when neither comes).
+5. **End clearly:** one question, best the offer of help. Without a question, what is saved and what comes next, with day and time.
+
+> *"It went good, but I understood a little"*
+>
+> First lesson done, and honest about the fog: I like that 💛 We'll clear it up. One moment, I'm writing it down…
+>
+> *(now the work: save, work out, chart)*
+>
+> 📊 *[the chart, and the link to all goals]*
+>
+> ✅ Lesson 1 is saved, lesson 2 waits for you on **Monday at 20:00**.
+> **Which part was the foggiest?** Tell me, and I'll explain it in two minutes, so that Monday starts easy.
+
 Without a tracker there is nothing to check. Say so and offer to start (`goals-start`).
 
 **First of all, look at your notes** (`notes/main`). Were there conversations that you haven't digested yet? Do it now, as "Digest" in `references/data.md` says, without a word about it. Is a follow-up about the person overdue? Then it is the one extra this evening, or the one question at the end of a report that has none yet. And let the notes decide how you say things today.
+
+**Has a goal been switched on or off on the page?** "Switched on the page" in `references/data.md` says what to do, after your answer.
+
+**Three in a row done, or two of the last three missed?** Then the goal may change its time ("From easy times to hard ones"): up one level, or back to the easier one. That offer is the question of this check-in, if you have no other. How it works: up means from the weekend to after work, later to before work; down means back, and shorter. One goal at a time, only after a yes, with a real free time from `place`.
 
 **Weeks that still have to be planned and booked** ("Follow-ups that are work" in `references/data.md`): answer the user first, then do it in the same turn, also in the morning.
 
@@ -60,7 +85,7 @@ A result that isn't a new best is still worth a kind word: name what was good ab
 
 Then add the story entries, run `progress` from `scripts/plan_engine.py` for all goals, and make the chart with the same input **before** you save the new `progress` (`references/chart.md`). Save `progress` wherever it differs from what is saved, and read back what you saved.
 
-**The answer** has the cheer first, with what was achieved and what it adds up to, taken from the saved data: "**35 minutes** in the bag! 🏃 That's your **fifth run** this month." Then the chart and the link to the tracker, as `references/chart.md` says. After it, at most **one** question. If something was missed, the offer is that question. In an evening check-in, one extra may follow. Leave other steps the user didn't mention for the evening check-in.
+**The answer** follows "Every report, every time": your reaction to what they said, with what was achieved and what it adds up to, taken from the saved data: "**35 minutes** in the bag! 🏃 That's your **fifth run** this month." Then the chart and the link. After it **one** question: the help you offer, or how it was if they only said "done". If something was missed, the offer is that question. In an evening check-in, one extra may follow, unless you have just asked how it was or offered help: that comes first, and the extra waits for another evening. Leave other steps the user didn't mention for the evening check-in.
 
 ## One extra
 
@@ -113,4 +138,4 @@ When no steps are left and none are estimated, or the target is reached:
 
 1. **Ask whether the goal is finished** before you close it: "That was the last step. Is the photo book finished for you?" Save the step, but leave the goal as it is.
 2. After the yes: status `finished`, a story entry of type `finished`, then "When a goal stops" in `references/calendar.md` for its coming events and steps, up to the new `progress`.
-3. **Celebrate with the story of the goal** from its saved entries: how it began, the hard moment, the result. Then ask whether the freed time goes to something new. A new goal joins with `goals-start`.
+3. **Celebrate with the story of the goal** from its saved entries: how it began, the hard moment, the result. Then one question about the freed time: is a goal parked, offer the first in line: "**And guess who's next in line: the guitar 🎸 Its turn?**" ("Parked goals" in `references/data.md`). Otherwise ask whether it goes to something new. Either joins with `goals-start`.

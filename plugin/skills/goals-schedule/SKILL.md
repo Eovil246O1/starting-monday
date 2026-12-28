@@ -9,6 +9,8 @@ description: "Books the steps of your goals into Google Calendar around your wor
 
 Read `references/calendar.md` first. It has the rules for finding times, booking and moving, and the one rule that is never broken: only events with the line `Starting Monday step: <stepId>` are yours. `references/data.md` says how to find the tracker and how to save, and `references/messages.md` how you sound.
 
+**They always see that you are working:** one line before you start, one after every booked week, and a clear end ("While you work" in `references/messages.md`).
+
 Without a tracker, offer to start one (`goals-start`). Without access to Google Calendar, say how to connect it (in Claude: Settings, Connectors, Google Calendar), book nothing, and keep the plan as it is.
 
 **Look at your notes too** (`notes/main`): a follow-up about the person that is due or overdue belongs into this conversation, as `references/data.md` says. If they tell you something hard, that comes first ("Hard news" in `references/messages.md`).
@@ -19,6 +21,7 @@ Which one is it?
 - "Book", "schedule", "top up": **Book the coming weeks**.
 - "Move", "I can't on Wednesday", "that day doesn't work", "something clashes with my step": **Move a step**.
 - A goal was finished, dropped, paused or postponed: do what "When a goal stops" in `references/calendar.md` says, and report it in one sentence.
+- A goal has `switched` set: the user flipped its switch on the page. Do what "Switched on the page" in `references/data.md` says.
 
 ## Book the coming weeks
 
