@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Starting Monday</title>
-<meta name="claude:search" content="A personal goal tracker. A blue band shows today's steps on a line, and below it every goal has a card with its real result, a progress bar with the percentage, its status and the next step. Relationship goals have a card without numbers. Parked and paused goals are listed at the bottom. A switch on every goal turns it on or off, with a small animation and a sound; everything else people change by telling Claude. Also known as a goals dashboard, yearly goals tracker or resolution tracker.">
-<meta name="starting-monday-page-version" content="6">
+<meta name="claude:search" content="A personal goal tracker. A blue band shows today's steps on a line, and below it every goal has a card with its real result, a progress bar with the percentage, its status and the next step. Relationship goals have a card without numbers. Completed goals carry a green stamp, and reaching one sets off fireworks. Parked and paused goals are listed at the bottom. A switch on every goal turns it on or off, dragging a goal changes its priority, and a tap shows its details: the person's own words, when it is done, the milestones and the next steps. A button tells the coach about changes; everything else people change by telling Claude. Also known as a goals dashboard, yearly goals tracker or resolution tracker.">
+<meta name="starting-monday-page-version" content="7">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
@@ -18,7 +18,9 @@
 *,::before,::after{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word}
-h1,h2,p,ol{margin:0;padding:0}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}
+button{font:inherit;color:inherit}
+a{color:inherit;text-underline-offset:3px}
 .wrap{max-width:1180px;margin:0 auto;padding-inline:max(5vw,16px)}
 
 header{background:var(--band);color:#fff;padding-block:clamp(24px,4vw,44px) clamp(28px,4vw,48px)}
@@ -45,8 +47,10 @@ main{padding-block:clamp(24px,4vw,44px) 56px}
 #message{font-size:19px;max-width:60ch}
 #message.after{margin-bottom:20px;font-size:16px;color:var(--warn);font-weight:600}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
-article{background:var(--card);border-radius:14px;padding:20px;display:flex;flex-direction:column}
-article h2{font-size:18px;line-height:1.25;font-weight:600}
+article{background:var(--card);border-radius:14px;padding:20px;display:flex;flex-direction:column;cursor:pointer}
+article h2{font-size:18px;line-height:1.25;font-weight:600;flex:1}
+.open{display:block;width:100%;padding:0;border:0;background:none;text-align:start;font-weight:inherit;line-height:inherit;cursor:pointer}
+#order{margin-bottom:16px;color:var(--soft);max-width:60ch}
 .status{font-weight:600;font-size:15px;margin-top:2px}
 .good{color:var(--good)}.warn{color:var(--warn)}.quiet{color:var(--quiet)}
 .result{margin:auto 0 0;padding-top:16px;color:var(--soft)}
@@ -57,7 +61,12 @@ article h2{font-size:18px;line-height:1.25;font-weight:600}
 .moment{margin-top:auto;padding-top:16px}
 .hint{margin-top:12px;font-size:15px;color:var(--soft)}
 
-.head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.grip{flex:none;width:44px;height:44px;margin:-10px -4px -10px -10px;padding:0;border:0;border-radius:10px;background:none;color:var(--soft);font-weight:800;font-variant-numeric:tabular-nums;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center;gap:6px;user-select:none;-webkit-user-select:none}
+.grip::before{content:"";width:10px;height:18px;background:radial-gradient(circle,currentColor 1.6px,transparent 2px) 0 0/5px 6px}
+.lifted{position:relative;z-index:3;cursor:grabbing;box-shadow:0 14px 34px #0b0e1959;opacity:.96}
+.lifted .grip{cursor:grabbing}
+.sorting article>:not(.head){display:none}
 .switch{flex:none;width:60px;height:44px;margin:-9px -4px -9px 0;padding:0;border:0;background:none;cursor:pointer;position:relative}
 .switch::before{content:"";position:absolute;inset:7px 4px;border-radius:15px;background:var(--off);transition:background .25s}
 .switch::after{content:"";position:absolute;top:10px;inset-inline-start:7px;width:24px;height:24px;border-radius:50%;background:#fff;transition:translate .25s cubic-bezier(.3,1.6,.6,1)}
@@ -66,15 +75,55 @@ article h2{font-size:18px;line-height:1.25;font-weight:600}
 [dir=rtl] .switch[aria-checked=true]::after{translate:-22px}
 :root[data-theme=dark] .switch[aria-checked=true]::after{background:#0b0e19}
 :focus-visible{outline:3px solid var(--bar);outline-offset:2px;border-radius:8px}
-#resting{margin-top:clamp(36px,5vw,56px)}
-#resting h2{font-size:22px;line-height:1.2;font-weight:800;margin-bottom:8px}
-#inactive{list-style:none;columns:2 340px;column-gap:40px}
-#inactive li{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:60px;padding-block:8px;border-bottom:1px solid var(--track);break-inside:avoid}
-#inactive b{display:block;font-weight:600;line-height:1.3}
-#inactive span{font-size:15px;color:var(--soft)}
+#finished,#resting{margin-top:clamp(36px,5vw,56px)}
+#finished h2,#resting h2{font-size:22px;line-height:1.2;font-weight:800;margin-bottom:8px}
+#completed,#inactive{list-style:none;columns:2 340px;column-gap:40px}
+#completed li,#inactive li{background:var(--bg);display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:60px;padding-block:8px;border-bottom:1px solid var(--track);break-inside:avoid}
+#completed .text,#inactive .text{flex:1}
+#completed b,#inactive b{display:block;font-weight:600;line-height:1.3}
+#completed .text span,#inactive .text span{font-size:15px;color:var(--soft)}
+.stamp{flex:none;display:inline-block;padding:3px 12px;border:3px solid var(--good);border-radius:8px;color:var(--good);font-size:16px;font-weight:800;line-height:1.3;rotate:-6deg}
 #inactive .upnext{color:var(--bar);font-weight:600}
 #inactive .switch{margin:0 -4px 0 0}
-#sound{margin-top:28px;min-height:44px;padding:0;border:0;background:none;color:var(--soft);font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#changes{position:sticky;bottom:0;z-index:4;background:var(--ink);color:var(--bg)}
+#changes .wrap{display:flex;gap:12px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:12px max(12px,env(safe-area-inset-bottom))}
+#changes p{font-weight:600}
+.action{min-height:44px;padding:8px 20px;border:0;border-radius:22px;background:var(--sun);color:#11142a;font-weight:800;cursor:pointer}
+
+dialog{color:var(--ink);border:0}
+dialog::backdrop{background:#0b0e19b3}
+#detail{width:min(640px,100vw - 24px);max-height:min(88vh,88dvh);padding:0;border-radius:18px;background:var(--bg);overflow:auto;overscroll-behavior:contain}
+#detail .body{padding:22px 22px 30px}
+#detail .top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+#detail h2{font-size:24px;line-height:1.2;font-weight:800}
+#detail h3{font-size:17px;font-weight:800;margin:26px 0 6px}
+#detail .result{padding-top:14px}
+#detail .words{white-space:pre-line}
+#detail ul,#detail ol{list-style:none}
+#detail li{padding-block:7px}
+#detail .notes li{color:var(--soft);padding-block:2px}
+#detail .way li{display:flex;gap:10px;align-items:baseline}
+#detail .way i{flex:none;width:18px;height:18px;border-radius:50%;border:3px solid var(--off);align-self:center}
+#detail .way .reached i{border-color:var(--good);background:var(--good)}
+#detail .way span:last-child{margin-inline-start:auto;color:var(--soft);white-space:nowrap}
+#detail .months{margin-top:8px}
+#detail .months b{font-weight:600}
+#detail .months .now b{color:var(--bar);font-weight:800}
+#detail .coming li{border-bottom:1px solid var(--track)}
+#detail .coming b,#detail .coming a{font-weight:600}
+#detail .coming p{color:var(--soft);font-size:15px}
+.close{flex:none;width:44px;height:44px;margin:-8px -8px 0 0;padding:0;border:0;border-radius:50%;background:var(--card);font-size:24px;line-height:1;cursor:pointer}
+
+#party{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;padding:0;background:#0b0e19;color:#fff;overflow:hidden;cursor:pointer}
+#party canvas{position:absolute;inset:0;width:100%;height:100%}
+#party .words{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:32px 24px;text-align:center}
+#party h2{font-size:clamp(34px,8vw,64px);line-height:1.08;font-weight:800;max-width:16ch}
+#party .stamp{border-color:#6fdc98;color:#6fdc98;font-size:24px;padding:6px 20px}
+#party p{font-size:clamp(19px,3vw,24px);max-width:34ch}
+@media(prefers-reduced-motion:no-preference){
+  #party .stamp{animation:stamp .5s .5s cubic-bezier(.3,1.6,.6,1) both}
+  @keyframes stamp{from{opacity:0;scale:2.6}}
+}
 .spark{position:fixed;z-index:2;width:10px;height:10px;border-radius:50%;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.switch::before,.switch::after{transition:none}}
 </style>
@@ -88,13 +137,23 @@ article h2{font-size:18px;line-height:1.25;font-weight:600}
 </div></header>
 <main><div class="wrap">
   <p id="message" role="status">Loading your goals…</p>
+  <p id="order" hidden></p>
   <section id="cards" aria-label="Goals"></section>
+  <section id="finished" hidden>
+    <h2></h2>
+    <ul id="completed"></ul>
+  </section>
   <section id="resting" hidden>
     <h2></h2>
     <ol id="inactive"></ol>
   </section>
-  <button id="sound" type="button" hidden></button>
 </div></main>
+<aside id="changes" hidden><div class="wrap">
+  <p role="status"></p>
+  <button id="tell" class="action" type="button"></button>
+</div></aside>
+<dialog id="detail" aria-labelledby="detail-title"><div class="body"></div></dialog>
+<dialog id="party" aria-labelledby="party-title"><canvas aria-hidden="true"></canvas><div class="words"></div></dialog>
 <script>
 {
 // Turns the saved documents into exactly what the page shows. No page, no clock, no store in here.
@@ -113,13 +172,19 @@ const TEXTS = {
   todays_steps: "Today's steps", goals: "Goals", test: "Test: {date}",
   done_so_far: "{count} done so far",
   inactive: "Not active now", parked: "Parked", next_in_line: "Next in line",
-  goal_is_on: "{goal}: active", switched_on: "Switched on. Tell Claude, and it gets its plan.",
-  switched_off: "Switched off. Tell Claude, and its bookings leave your calendar.",
-  not_saved: "That didn't work. Please try the switch again.",
-  sound_on: "Sound on", sound_off: "Sound off",
+  goal_is_on: "{goal}: active", switched_on: "Switched on. Your coach gives it its time as soon as you tell them.",
+  switched_off: "Switched off. Your coach clears its bookings as soon as you tell them.",
+  not_saved: "That didn't work. Please try again.",
+  completed: "Completed", you_did_it: "You did it!",
+  priority_hint: "The higher a goal, the sooner it gets time in your week. Drag it to its place.",
+  move_goal: "Move {goal}, now in place {place}",
+  changes: "Changed: {count}", tell_coach: "Tell my coach", tell_claude: "Now write to Claude: I changed my goals on the page.",
+  own_words: "In your words", done_when: "Done when", by_date: "{what} by {date}", every_day_until: "Every day until {date}",
+  the_way: "The way there", coming_up: "Coming up", nothing_booked: "Nothing booked yet.", close: "Close",
 };
 const TRACK = { on_track: "good", ahead: "good", behind: "warn", no_news: "quiet" };
 const TODAY_STATES = ["booked", "done", "partly", "missed", "unanswered"];
+const COMING = 5; // how many of the next steps the details of a goal show
 
 // The user's own texts, saved in the profile. One that is missing or lost a placeholder stays English.
 const translator = (profile) => {
@@ -176,6 +241,74 @@ const when = (moment, today, t, locale) => {
   return moment.length > 10 ? `${name} ${moment.slice(11, 16)}` : name;
 };
 
+// --- Progress: the same as progress() in src/engine/plan_engine.py. Change both, a test compares them.
+
+const BEHIND_AFTER_DAYS = 7, AHEAD_BY_DAYS = 14, HABIT_QUIET_DAYS = 7, EARLY_PERCENT = 5;
+
+// Rounded down. Below 1 with one decimal, so that a first small step is seen, then in whole numbers.
+const shownPercent = (percent) => {
+  const p = Number(percent.toFixed(6));
+  return p >= 1 || p <= 0 ? Math.floor(p) : Math.floor(p * 10) / 10;
+};
+const percentOf = (part, all) => (part > 0 && all ? shownPercent(Math.max(0.1, (part * 100) / all)) : 0);
+
+// The day and the state of every step that is over. Without an answer it is unanswered.
+const outcomesOf = (steps, now) => steps.flatMap((s) => {
+  const day = dayNumber(s.plannedStart || s.weekOf) + (s.days || 1) - 1;
+  if (["done", "partly", "missed", "unanswered"].includes(s.state) && day <= now) return [[day, s.state]];
+  return s.state === "booked" && day < now ? [[day, "unanswered"]] : [];
+});
+const shareOf = (outcomes, state, last, days) => {
+  const states = outcomes.filter(([day]) => last - day < days).map(([, found]) => found);
+  const n = states.filter((found) => found === state).length;
+  return [n, states.length ? n / states.length : 0];
+};
+
+const trackOf = (goal, steps, now, completion) => {
+  if (goal.status !== "active") return goal.status;
+  if (goal.style === "heart" || goal.style === "support") return "on_track";
+  if (dayNumber(goal.deadline) < now && completion < 100) return "behind";
+  const milestones = goal.milestones ?? [];
+  const late = milestones.some((m) => !m.doneOn && now - dayNumber(m.due) > BEHIND_AFTER_DAYS);
+  const past = outcomesOf(steps, now);
+  const [missed, missedShare] = shareOf(past, "missed", now, 28);
+  if (late || (missed > 1 && missedShare > 0.25)) return "behind";
+  const recent = past.some(([day]) => now - day < 14);
+  const last = recent || !past.length ? now : Math.max(...past.map(([day]) => day));
+  const [silent, silentShare] = shareOf(past, "unanswered", last, 14);
+  if (silent > 1 && silentShare > 0.5) return "no_news";
+  const reached = milestones.filter((m) => m.doneOn)
+    .sort((a, b) => (`${a.doneOn}${a.due}` < `${b.doneOn}${b.due}` ? 1 : -1))[0];
+  return reached && dayNumber(reached.due) - dayNumber(reached.doneOn) >= AHEAD_BY_DAYS ? "ahead" : "on_track";
+};
+
+const progressOf = (goal, steps, today) => {
+  const now = dayNumber(today), month = today.slice(0, 7);
+  if (goal.style === "habit") {
+    const days = [...new Set(goal.habit?.days ?? [])].filter((d) => d >= goal.startDate && d <= goal.deadline).sort();
+    const stepsTotal = dayNumber(goal.deadline) - dayNumber(goal.startDate) + 1;
+    const quiet = now - dayNumber(days.at(-1) ?? goal.startDate) >= HABIT_QUIET_DAYS;
+    return { completion: goal.status === "finished" ? 100 : percentOf(days.length, stepsTotal), stepsDone: days.length, stepsTotal,
+      track: goal.status !== "active" ? goal.status : quiet ? "no_news" : "on_track" };
+  }
+  const counted = steps.filter((s) => s.state !== "dropped");
+  const stepsDone = counted.filter((s) => s.state === "done" || s.state === "partly").length;
+  const later = Object.entries(goal.estimatedSteps ?? {}).reduce((sum, [m, n]) => sum + (m >= month ? n : 0), 0);
+  const stepsTotal = counted.length + later;
+  let completion = null;
+  if (goal.style !== "heart" && goal.style !== "support") {
+    const until = [goal.plannedUntil, goal.deadline].sort()[0].slice(0, 7);
+    const goesOn = Object.entries(goal.minutesPerWeek ?? {}).some(([m, n]) => n && m > month && m <= until);
+    completion = percentOf(stepsDone, stepsTotal + (stepsDone === stepsTotal && goesOn ? 1 : 0));
+    if (goal.measure) {
+      const { start, current, target } = goal.measure;
+      completion = Math.max(Math.min(100, percentOf((current - start) / (target - start), 1)), Math.min(completion, EARLY_PERCENT));
+    }
+    if (goal.status === "finished") completion = 100;
+  }
+  return { completion, stepsDone, stepsTotal, track: trackOf(goal, counted, now, completion) };
+};
+
 // What a flip of the switch saves. The coach does the rest later and then clears "switched".
 const flip = (goal, today) => {
   const from = goal.switched?.from ?? goal.status;
@@ -183,19 +316,85 @@ const flip = (goal, today) => {
   return { status, switched: status === from ? null : { from, on: today } };
 };
 
-const firstInLine = (a, b) => (b.importance === "top") - (a.importance === "top") || a.order - b.order;
+const firstInLine = (a, b) => (b.importance === "top") - (a.importance === "top") || a.order - b.order || (a.id < b.id ? -1 : 1);
+
+// What a move to another place saves. `ids` is one list of the page in its new order. The places and the number
+// of top goals stay as they were, only the goals change. "ranked" tells the coach to book the active ones anew.
+const rank = (goals, ids, moved, today) => {
+  const line = goals.filter((g) => ids.includes(g.id)).sort(firstInLine), byId = new Map(line.map((g) => [g.id, g]));
+  const top = line.filter((g) => g.importance === "top").length, changed = {};
+  let last = 0;
+  const orders = line.map((g) => g.order).sort((a, b) => a - b).map((n) => (last = Math.max(n, last + 1)));
+  if (line.every((g, i) => g.id === ids[i])) return changed;
+  ids.forEach((id, i) => {
+    const g = byId.get(id), fields = {};
+    const importance = i < top ? "top" : g.importance === "top" ? "normal" : g.importance;
+    if (g.order !== orders[i]) fields.order = orders[i];
+    if (g.importance !== importance) fields.importance = importance;
+    if (id === moved && g.status === "active") {
+      const from = g.ranked?.from ?? line.indexOf(g) + 1;
+      fields.ranked = from === i + 1 ? null : { from, on: today };
+    }
+    if (Object.keys(fields).length) changed[id] = fields;
+  });
+  return changed;
+};
+
+// What the page hands to the coach when the user presses the button. The coach reads the rest in the tracker.
+const plainText = (text) => [...String(text).replace(/\p{C}/gu, "")].slice(0, 80).join("");
+const handover = (profile, changes) => {
+  const data = {
+    label: "Goals changed on my page",
+    for: "The coach of Starting Monday: open the skill goals-tracker, section \"The page sends changes\"",
+    tracker: profile?.testNow ? "Starting Monday Test" : "Starting Monday",
+    changes: changes.slice(0, 40),
+  };
+  while (new TextEncoder().encode(JSON.stringify(data)).length > 3900) data.changes.pop();
+  return data;
+};
+
+// Where a step is in Google Calendar: its event, or its day when the event's address isn't saved.
+const linkOf = (s) => (/^https:\/\//.test(s.eventLink ?? "") ? s.eventLink
+  : `https://calendar.google.com/calendar/r/day/${s.plannedStart.slice(0, 10).split("-").map(Number).join("/")}`);
+
+const byTime = (a, b) => (a.plannedStart < b.plannedStart ? -1 : a.plannedStart > b.plannedStart ? 1 : 0);
+const comingSteps = (goal, steps, today) => steps
+  .filter((s) => s.goalId === goal.id && s.state === "booked" && s.plannedStart && s.plannedStart.slice(0, 10) >= today).sort(byTime);
+
+const cardOf = (goal, progress, steps, today, t, locale) => {
+  const heart = goal.style === "heart";
+  const planned = goal.style === "habit" || steps.some((s) => s.goalId === goal.id);
+  const track = goal.switched || !planned ? "new" : progress.track;
+  const percent = heart ? null : progress.completion, number = percent?.toLocaleString(locale);
+  const [next] = comingSteps(goal, steps, today);
+  return {
+    id: goal.id,
+    title: goal.title,
+    trackWord: heart ? t("moments") : t(track),
+    trackKind: heart ? "quiet" : TRACK[track] ?? "quiet",
+    ...(heart ? { main: "", note: "" } : goal.measure ? formatMeasure(goal.measure, t) : { main: `${number}%`, note: t("complete") }),
+    percent,
+    barLabel: heart ? "" : t("percent_complete", { percent: number }),
+    next: next ? { title: next.title, when: when(next.plannedStart, today, t, locale), link: linkOf(next) } : null,
+    levelLine: goal.measure && !heart ? t("percent_complete", { percent: number }) : "",
+    doneLine: !heart && progress.stepsDone ? t("done_so_far", { count: progress.stepsDone }) : "",
+    hint: goal.switched ? t("switched_on") : "",
+  };
+};
 
 // Relationships are moments, not numbers. Deeply personal goals never appear here at all.
 const buildView = (profile, allGoals, steps, today) => {
   const t = translator(profile), locale = localeOf(profile);
-  const goals = allGoals.filter((g) => g.style !== "support");
+  const goals = allGoals.filter((g) => g.style !== "support").sort(firstInLine);
   const byId = new Map(goals.map((g) => [g.id, g]));
-  const byTime = (a, b) => (a.plannedStart < b.plannedStart ? -1 : a.plannedStart > b.plannedStart ? 1 : 0);
-  const timed = steps.filter((s) => s.plannedStart).sort(byTime);
+  const progress = new Map(goals.map((g) => [g.id, progressOf(g, steps.filter((s) => s.goalId === g.id), today)]));
+  // Whatever has reached its 100% is completed, also before the coach has said so.
+  const completed = goals.filter((g) => g.status !== "dropped" && (g.status === "finished" || progress.get(g.id).completion === 100));
 
-  const todaySteps = timed
-    .filter((s) => s.plannedStart.slice(0, 10) === today && TODAY_STATES.includes(s.state) && byId.has(s.goalId)
-      && (s.state !== "booked" || byId.get(s.goalId).status === "active"))
+  const todaySteps = steps
+    .filter((s) => s.plannedStart && s.plannedStart.slice(0, 10) === today && TODAY_STATES.includes(s.state) && byId.has(s.goalId)
+      && (s.state !== "booked" || (byId.get(s.goalId).status === "active" && !completed.includes(byId.get(s.goalId)))))
+    .sort(byTime)
     .map((s) => ({
       id: s.id,
       time: s.plannedStart.length > 10 ? s.plannedStart.slice(11, 16) : t("all_day"),
@@ -203,48 +402,76 @@ const buildView = (profile, allGoals, steps, today) => {
       goalTitle: byId.get(s.goalId).title,
       state: s.state,
       stateWord: s.state !== "booked" && (byId.get(s.goalId).style !== "heart" || s.state === "done") ? t(s.state) : "",
+      link: linkOf(s),
     }));
 
-  const cards = goals
-    .filter((g) => g.status === "active")
-    .sort(firstInLine)
-    .map((g) => {
-      const p = g.progress, heart = g.style === "heart";
-      const track = p?.track in TRACK ? p.track : "new";
-      const percent = heart ? null : p?.completion ?? 0;
-      const next = timed.find((s) => s.goalId === g.id && s.state === "booked"
-        && s.plannedStart.slice(0, 10) >= today);
-      return {
-        id: g.id,
-        title: g.title,
-        trackWord: heart ? t("moments") : t(track),
-        trackKind: heart ? "quiet" : TRACK[track] ?? "quiet",
-        ...(heart ? { main: "", note: "" } : g.measure ? formatMeasure(g.measure, t) : { main: `${percent}%`, note: t("complete") }),
-        percent,
-        next: next ? `${next.title}, ${when(next.plannedStart, today, t, locale)}` : "",
-        levelLine: g.measure && !heart ? t("percent_complete", { percent }) : "",
-        doneLine: !heart && p?.stepsDone ? t("done_so_far", { count: p.stepsDone }) : "",
-        hint: g.switched ? t("switched_on") : "",
-      };
-    });
+  const running = goals.filter((g) => g.status === "active" && !completed.includes(g));
+  const cards = running.map((g, i) => ({ ...cardOf(g, progress.get(g.id), steps, today, t, locale), place: i + 1 }));
 
   // Paused goals first, then the parked ones in line, and at the end what was switched off just now.
-  const place = (g) => (g.switched ? 2 : g.status === "paused" ? 0 : 1);
-  const resting = goals.filter((g) => g.status === "paused" || g.status === "postponed")
-    .sort((a, b) => place(a) - place(b) || firstInLine(a, b));
-  const next = resting.find((g) => place(g) === 1);
+  const group = (g) => (g.switched ? 2 : g.status === "paused" ? 0 : 1);
+  const resting = goals.filter((g) => (g.status === "paused" || g.status === "postponed") && !completed.includes(g))
+    .sort((a, b) => group(a) - group(b) || firstInLine(a, b));
+  const line = resting.filter((g) => group(g) === 1);
   const inactive = resting.map((g) => ({
     id: g.id,
     title: g.title,
-    word: t(g.status === "paused" ? "paused" : g === next ? "next_in_line" : "parked"),
-    next: g === next,
+    word: t(g.status === "paused" ? "paused" : g === line[0] ? "next_in_line" : "parked"),
+    next: g === line[0],
+    place: line.indexOf(g) + 1,
     hint: g.switched ? t("switched_off") : "",
   }));
 
-  return { todaySteps, cards, inactive, empty: allGoals.length === 0 };
+  // The page only notes down a change. The coach has to hear of it, because only they reach the calendar.
+  const changes = goals.flatMap((g) => {
+    const place = running.indexOf(g) + 1;
+    const change = g.switched ? `switched ${g.status === "active" ? "on" : "off"}` : g.ranked && place ? `moved from place ${g.ranked.from} to ${place}` : "";
+    return change ? [{ goalId: g.id, goal: plainText(g.title), change }] : [];
+  });
+
+  return {
+    todaySteps, cards, inactive, changes,
+    completed: completed.map((g) => {
+      const { main, note } = g.measure ? formatMeasure(g.measure, t) : {};
+      return { id: g.id, title: g.title, word: t("completed"), result: main ? `${main} ${note}` : "", cheer: g.cheer ?? "" };
+    }),
+    empty: allGoals.length === 0,
+  };
 };
 
-if (typeof module !== "undefined") module.exports = { TEXTS, formatMeasure, buildView, flip, localeOf, translator };
+const aimOf = ({ format, unit, target }) => (format === "duration" ? clock(target, target >= 3600) : `${target} ${unit}`);
+
+// Everything about one goal: the user's words, when it is done, the way there and what comes next.
+const buildDetail = (profile, goal, steps, today) => {
+  const t = translator(profile), locale = localeOf(profile);
+  const mine = steps.filter((s) => s.goalId === goal.id), progress = progressOf(goal, mine, today);
+  const running = goal.status === "active" && progress.completion !== 100;
+  const show = (date, parts) => new Date(dayNumber(date) * 86400000).toLocaleDateString(locale, { ...parts, timeZone: "UTC" });
+  const milestones = [...(goal.milestones ?? [])].sort((a, b) => (a.due < b.due ? -1 : 1));
+  const long = (date) => show(date, { day: "numeric", month: "long", year: "numeric" });
+  const last = milestones.at(-1);
+  const doneWhen = goal.doneWhen || (goal.style === "heart" ? ""
+    : goal.style === "habit" ? t("every_day_until", { date: long(goal.deadline) })
+    : goal.measure ? t("by_date", { what: aimOf(goal.measure), date: long(goal.deadline) })
+    : t("by_date", { what: last?.title ?? "", date: long(last?.due ?? goal.deadline) }).trim());
+  return {
+    id: goal.id,
+    title: goal.title,
+    card: running ? cardOf(goal, progress, steps, today, t, locale) : null,
+    ownWords: goal.ownWords ?? "",
+    assumptions: goal.assumptions ?? [],
+    doneWhen,
+    milestones: milestones.map((m) => ({ title: m.title, when: show(m.doneOn ?? m.due, { day: "numeric", month: "short" }), done: Boolean(m.doneOn) })),
+    months: (goal.outline ?? []).filter((o) => o.month >= today.slice(0, 7))
+      .map((o) => ({ month: show(`${o.month}-01`, { month: "long" }), text: o.text, now: o.month === today.slice(0, 7) })),
+    coming: running ? comingSteps(goal, mine, today).slice(0, COMING).map((s) => ({
+      title: s.title, instructions: s.instructions ?? "", when: when(s.plannedStart, today, t, locale), link: linkOf(s) })) : [],
+  };
+};
+
+if (typeof module !== "undefined") {
+  module.exports = { TEXTS, formatMeasure, buildView, buildDetail, progressOf, flip, rank, handover, localeOf, translator };
+}
 
 
   const el = (id) => document.getElementById(id);
@@ -282,32 +509,42 @@ if (typeof module !== "undefined") module.exports = { TEXTS, formatMeasure, buil
     el("date").textContent = testNow ? t("test", { date }) : date;
   };
 
-  // --- The switch: a sound, a few sparks, and the goal glides to its new place.
-
   let store = null;
-  let quiet = false;
-  try { quiet = localStorage.getItem("starting-monday-quiet") === "1"; } catch { /* then the sound is simply on */ }
+  let trouble = false; // the last change couldn't be saved
+  let holding = false; // half of a change is saved: nothing is drawn before the other half
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // --- Sounds: every button has one. A phone in silent mode stays silent, that is the phone's own rule.
+
   let audio = null;
-  const chime = (on) => {
-    if (quiet) return;
+  const play = (notes, loud = 0.2) => {
     try {
       audio ??= new AudioContext();
-      audio.resume();
-      (on ? [523, 659, 784, 1047] : [440, 330]).forEach((pitch, i) => {
-        const at = audio.currentTime + i * (on ? 0.09 : 0.13), tone = audio.createOscillator(), level = audio.createGain();
+      audio.resume().catch(() => {});
+      for (const [pitch, after, length] of notes) {
+        const at = audio.currentTime + 0.02 + after, tone = audio.createOscillator(), level = audio.createGain();
         tone.type = "triangle";
         tone.frequency.value = pitch;
         level.gain.setValueAtTime(0.0001, at);
-        level.gain.exponentialRampToValueAtTime(0.16, at + 0.02);
-        level.gain.exponentialRampToValueAtTime(0.0001, at + 0.38);
+        level.gain.exponentialRampToValueAtTime(loud, at + 0.015);
+        level.gain.exponentialRampToValueAtTime(0.0001, at + length);
         tone.connect(level).connect(audio.destination);
         tone.start(at);
-        tone.stop(at + 0.4);
-      });
+        tone.stop(at + length + 0.02);
+      }
     } catch { /* no sound on this device */ }
   };
+  const SOUNDS = {
+    click: [[880, 0, 0.09]],
+    lift: [[587, 0, 0.1]],
+    drop: [[784, 0, 0.1], [587, 0.07, 0.16]],
+    on: [523, 659, 784, 1047].map((n, i) => [n, i * 0.09, 0.38]),
+    off: [440, 330].map((n, i) => [n, i * 0.13, 0.38]),
+    party: [[523, 0, 0.3], [523, 0.16, 0.2], [523, 0.32, 0.2], [698, 0.48, 0.6], [880, 0.8, 0.5], [1047, 1.1, 1.4], [784, 1.1, 1.4]],
+  };
+  addEventListener("click", (e) => {
+    if (e.target.closest?.("button:not(.switch,.grip),a,[data-open]")) play(SOUNDS.click);
+  }, true);
 
   const sparks = (button) => {
     if (still()) return;
@@ -325,19 +562,28 @@ if (typeof module !== "undefined") module.exports = { TEXTS, formatMeasure, buil
   };
 
   const places = () => new Map([...document.querySelectorAll("[data-goal]")].map((n) => [n.dataset.goal, n.getBoundingClientRect()]));
-  const glide = (before, flipped) => {
+  const glide = (before, chosen, except) => {
     if (still()) return;
     for (const node of document.querySelectorAll("[data-goal]")) {
       const old = before.get(node.dataset.goal), now = node.getBoundingClientRect();
-      if (!old) continue;
-      const x = old.left - now.left, y = old.top - now.top, mine = node.dataset.goal === flipped;
+      if (!old || node === except) continue;
+      const x = old.left - now.left, y = old.top - now.top, mine = node.dataset.goal === chosen;
       if (!x && !y && !mine) continue;
       node.style.position = "relative";
       node.style.zIndex = mine ? 1 : "";
       node.animate([{ transform: `translate(${x}px,${y}px)`, opacity: mine ? 0.7 : 1 },
         ...(mine ? [{ transform: "scale(1.04)", opacity: 1, offset: 0.8 }] : []), { transform: "none", opacity: 1 }],
-      { duration: mine ? 700 : 450, easing: "cubic-bezier(.2,.8,.2,1)" });
+      { duration: mine ? 700 : except ? 200 : 450, easing: "cubic-bezier(.2,.8,.2,1)" });
     }
+  };
+
+  // --- The switch: a sound, a few sparks, and the goal glides to its new place.
+
+  const failed = () => {
+    trouble = true;
+    holding = false;
+    shown = "";
+    listen(store); // what is really saved now
   };
 
   let flipped = null;
@@ -350,39 +596,264 @@ if (typeof module !== "undefined") module.exports = { TEXTS, formatMeasure, buil
     button.setAttribute("aria-label", t("goal_is_on", { goal: title }));
     button.addEventListener("click", async () => {
       const goal = (saved.goals ?? []).find((g) => g.id === id);
-      if (!store || !goal || flipped) return;
+      if (!store || !goal || flipped || holding) return;
       button.setAttribute("aria-checked", !on);
       flipped = id; // no second flip until this one is saved, and the button keeps its focus
-      chime(!on);
+      trouble = false;
+      play(SOUNDS[on ? "off" : "on"]);
       if (!on) sparks(button);
       try {
         await store.doc(`goals/${id}`).update(flip(goal, day));
       } catch {
         flipped = null;
-        shown = "";
-        show();
-        say(t("not_saved"), true);
+        failed();
       }
     });
     return button;
   };
 
-  const soundButton = () => {
-    el("sound").textContent = t(quiet ? "sound_off" : "sound_on");
-    el("sound").setAttribute("aria-pressed", !quiet);
+  // --- The priority: a goal is dragged by its grip, or moved with the arrow keys.
+
+  let drag = null;
+  const lineOf = (list) => [...list.children].filter((n) => n.querySelector(".grip"));
+
+  const settle = async (list, id) => {
+    const changed = rank(saved.goals, lineOf(list).map((n) => n.dataset.goal), id, day);
+    trouble = false;
+    shown = "";
+    saved.goals = saved.goals.map((g) => ({ ...g, ...changed[g.id] }));
+    show();
+    if (!Object.keys(changed).length) return;
+    holding = true;
+    try {
+      await Promise.all(Object.entries(changed).map(([goalId, fields]) => store.doc(`goals/${goalId}`).update(fields)));
+      holding = false;
+      show();
+    } catch {
+      failed();
+    }
   };
-  el("sound").addEventListener("click", () => {
-    quiet = !quiet;
-    try { localStorage.setItem("starting-monday-quiet", quiet ? "1" : "0"); } catch { /* only for this visit */ }
-    soundButton();
-    chime(true);
+
+  // The dragged node stays where it is in the page, because moving it would end the drag. The others go around it.
+  const follow = () => {
+    const { node, list, grabX, grabY, x, y } = drag;
+    node.style.transform = "";
+    const nodes = lineOf(list), mine = nodes.indexOf(node), my = node.getBoundingClientRect();
+    const to = nodes.findIndex((n, i) => {
+      if (n === node) return false;
+      const r = n.getBoundingClientRect(), sameRow = Math.abs(r.top - my.top) < Math.min(r.height, my.height) / 2;
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
+      const passed = sameRow ? (x - (r.left + r.right) / 2) * Math.sign(r.left - my.left) : (y - (r.top + r.bottom) / 2) * Math.sign(r.top - my.top);
+      return passed > 0 && i !== mine;
+    });
+    if (to >= 0) {
+      const before = places();
+      if (to > mine) node.before(...nodes.slice(mine + 1, to + 1));
+      else node.after(...nodes.slice(to, mine));
+      glide(before, null, node);
+    }
+    const now = node.getBoundingClientRect();
+    node.style.transform = `translate(${x - grabX - now.left}px,${y - grabY - now.top}px)`;
+  };
+  const scrollAlong = () => {
+    if (!drag) return;
+    const edge = 90, pull = drag.y < edge ? drag.y - edge : drag.y > innerHeight - edge ? drag.y - innerHeight + edge : 0;
+    if (pull) {
+      scrollBy(0, pull / 6);
+      follow();
+    }
+    requestAnimationFrame(scrollAlong);
+  };
+  // The cards fold to their titles while one is lifted, so that every place is near. `keep` stays where it is on the screen.
+  const fold = (list, folded, keep, top) => {
+    list.classList.toggle("sorting", folded);
+    scrollBy(0, document.querySelector(`[data-goal="${CSS.escape(keep)}"]`).getBoundingClientRect().top - top);
+  };
+  const release = (keep) => {
+    const { node, list, id } = drag;
+    drag = null;
+    const before = places(), { top } = node.getBoundingClientRect();
+    node.classList.remove("lifted");
+    node.style.transform = "";
+    if (keep) {
+      play(SOUNDS.drop);
+      settle(list, id);
+    } else {
+      shown = "";
+      show();
+    }
+    fold(list, false, id, top);
+    glide(before);
+  };
+
+  const gripFor = (id, title, place) => {
+    const grip = make("button", "grip", String(place));
+    grip.type = "button";
+    grip.id = `grip-${id}`;
+    grip.setAttribute("aria-label", t("move_goal", { goal: title, place }));
+    grip.addEventListener("pointerdown", (e) => {
+      if (e.button || drag || holding || flipped || !store) return;
+      const node = grip.closest("[data-goal]"), box = node.getBoundingClientRect();
+      grip.setPointerCapture(e.pointerId);
+      drag = { node, id, list: node.parentElement, grabX: e.clientX - box.left, grabY: e.clientY - box.top, x: e.clientX, y: e.clientY };
+      node.classList.add("lifted");
+      fold(drag.list, true, id, box.top);
+      follow();
+      play(SOUNDS.lift);
+      requestAnimationFrame(scrollAlong);
+    });
+    grip.addEventListener("pointermove", (e) => {
+      if (drag?.id !== id) return;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+      follow();
+    });
+    grip.addEventListener("pointerup", () => { if (drag?.id === id) release(true); });
+    grip.addEventListener("pointercancel", () => { if (drag?.id === id) release(false); });
+    grip.addEventListener("keydown", (e) => {
+      const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!step || drag || holding || flipped || !store) return;
+      e.preventDefault();
+      const node = grip.closest("[data-goal]"), nodes = lineOf(node.parentElement), other = nodes[nodes.indexOf(node) + step];
+      if (!other) return;
+      const before = places();
+      node[step < 0 ? "after" : "before"](other); // the other one moves, so that the grip keeps its focus
+      play(SOUNDS.drop);
+      settle(node.parentElement, id);
+      glide(before);
+    });
+    return grip;
+  };
+
+  // --- Reaching a goal: fireworks, once for every goal.
+
+  const fireworks = (canvas) => {
+    if (still()) return;
+    const pen = canvas.getContext("2d"), scale = Math.min(devicePixelRatio || 1, 2), sparks = [];
+    const wide = canvas.width = innerWidth * scale, high = canvas.height = innerHeight * scale;
+    const COLOURS = ["#ffd447", "#8ba2ff", "#6fdc98", "#ff7a59", "#ffffff"], began = performance.now();
+    let next = 0, last = began;
+    const burst = () => {
+      const x = wide * (0.12 + Math.random() * 0.76), y = high * (0.1 + Math.random() * 0.45);
+      const colour = COLOURS[Math.floor(Math.random() * COLOURS.length)], power = (170 + Math.random() * 190) * scale;
+      for (let i = 0; i < 70; i++) {
+        const angle = Math.random() * 2 * Math.PI, speed = power * Math.sqrt(Math.random());
+        sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, colour, life: 1, fade: 0.55 + Math.random() * 0.4 });
+      }
+    };
+    const draw = (now) => {
+      if (!el("party").open) return;
+      const passed = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      if (now >= next && now - began < 9000) {
+        burst();
+        next = now + 260 + Math.random() * 420;
+      }
+      pen.clearRect(0, 0, wide, high);
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.life -= s.fade * passed;
+        if (s.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        s.vx *= 0.985;
+        s.vy = s.vy * 0.985 + 120 * scale * passed;
+        s.x += s.vx * passed;
+        s.y += s.vy * passed;
+        pen.globalAlpha = s.life;
+        pen.fillStyle = s.colour;
+        pen.fillRect(s.x, s.y, 4.5 * scale, 4.5 * scale);
+      }
+      if (sparks.length || now - began < 9000) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  };
+
+  const celebrate = (goals) => {
+    const words = el("party").querySelector(".words"), button = make("button", "action", t("close"));
+    const title = make("h2", "", goals.map((g) => g.title).join(", "));
+    title.id = "party-title";
+    button.type = "button";
+    words.replaceChildren(title, make("span", "stamp", `✓ ${t("completed")}`),
+      make("p", "", goals.map((g) => g.cheer).filter(Boolean).join(" ") || t("you_did_it")), button);
+    if (!el("party").open) el("party").showModal();
+    play(SOUNDS.party);
+    fireworks(el("party").querySelector("canvas"));
+  };
+  el("party").addEventListener("click", () => el("party").close());
+
+  let cheered = null; // the goals that had their fireworks already
+  const party = (completed) => {
+    const place = `starting-monday-cheered${testNow ? "-test" : ""}`;
+    const name = (g) => `${g.id}:${saved.goals.find((s) => s.id === g.id).deadline}`;
+    if (!cheered) {
+      try { cheered = new Set(JSON.parse(localStorage.getItem(place) ?? "[]")); }
+      catch { cheered = new Set(completed.map(name)); } // nothing is remembered here: only what is reached from now on
+    }
+    const fresh = completed.filter((g) => !cheered.has(name(g)));
+    if (!fresh.length) return;
+    fresh.forEach((g) => cheered.add(name(g)));
+    try { localStorage.setItem(place, JSON.stringify([...cheered])); } catch { /* only for this visit */ }
+    celebrate(fresh);
+  };
+
+  // --- What was changed here has to reach the coach, because the page can't touch the calendar.
+
+  let room = null;
+  let road = ""; // how a message gets to the user's Claude from here
+  const findRoad = async () => {
+    try { road = room ? await room.canSendToClaudeSession() : ""; } catch { road = ""; }
+    if (!["available", "available_if_summoned", "available_if_opened"].includes(road)) road = "";
+    bar();
+  };
+  let changes = [];
+  const bar = () => {
+    el("changes").hidden = !changes.length;
+    el("changes").querySelector("p").textContent = road ? t("changes", { count: changes.length }) : t("tell_claude");
+    el("tell").hidden = !road;
+    el("tell").textContent = t("tell_coach");
+  };
+  el("tell").addEventListener("click", () => {
+    const data = handover(saved.profile, changes), lost = () => {
+      road = "";
+      bar();
+    };
+    const send = (deliver) => room.sendToClaudeSession(data, { deliver, attachPresence: false,
+      onStatus: ({ state }) => { if (state === "failed") lost(); } });
+    send("send").catch(() => send("stage")).catch(lost);
   });
 
+  const link = (href, text) => {
+    const a = make("a", "", text);
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    return a;
+  };
+  const opener = (id, title) => {
+    const button = make("button", "open", title);
+    button.type = "button";
+    button.id = `open-${id}`;
+    button.addEventListener("click", () => openDetail(id));
+    return button;
+  };
+
   const restingItem = (g) => {
-    const li = make("li"), text = make("div");
+    const li = make("li"), text = make("div", "text"), name = make("b");
     li.dataset.goal = g.id;
-    text.append(make("b", "", g.title), make("span", g.next ? "upnext" : "", g.hint || g.word));
+    name.append(opener(g.id, g.title));
+    text.append(name, make("span", g.next ? "upnext" : "", g.hint || g.word));
+    if (g.place) li.append(gripFor(g.id, g.title, g.place));
     li.append(text, switchFor(g.id, g.title, false));
+    return li;
+  };
+  const completedItem = (g) => {
+    const li = make("li"), text = make("div", "text"), name = make("b");
+    li.dataset.goal = g.id;
+    name.append(opener(g.id, g.title));
+    text.append(name, make("span", "", g.result));
+    li.append(text, make("span", "stamp", `✓ ${g.word}`));
     return li;
   };
 
@@ -393,53 +864,110 @@ if (typeof module !== "undefined") module.exports = { TEXTS, formatMeasure, buil
   const complete = () => saved.profile !== undefined && saved.goals !== null && saved.steps !== null;
 
   const stepItem = (s) => {
-    const li = make("li", s.state);
-    li.append(make("span", "time", s.time), make("b", "", s.title), make("span", "", s.goalTitle));
+    const li = make("li", s.state), time = make("span", "time");
+    time.append(link(s.link, s.time));
+    li.append(time, make("b", "", s.title), make("span", "", s.goalTitle));
     if (s.stateWord) li.append(make("br"), make("span", "state", s.stateWord));
     return li;
   };
 
   const SIGNS = { good: "✓ ", warn: "! ", quiet: "" };
-  const goalCard = (c) => {
-    const card = make("article"), head = make("div", "head");
-    card.dataset.goal = c.id;
-    head.append(make("h2", "", c.title), switchFor(c.id, c.title, true));
-    const next = c.next && make("p", "", t("next", { step: c.next }));
-    card.append(head, make("p", `status ${c.trackKind}`, SIGNS[c.trackKind] + c.trackWord));
-    if (c.percent === null) {
-      if (next) {
-        next.className = "moment";
-        card.append(next);
-      }
-      if (c.hint) card.append(make("p", "hint", c.hint));
-      return card;
-    }
-    const result = make("p", "result");
+  // Status, result and bar: the same on the card and at the top of the details.
+  const numbers = (c) => {
+    const nodes = [make("p", `status ${c.trackKind}`, SIGNS[c.trackKind] + c.trackWord)];
+    if (c.percent === null) return nodes;
+    const result = make("p", "result"), bar = make("div", "bar"), fill = make("i");
     result.append(make("b", "", c.main), document.createTextNode(c.note));
-    const bar = make("div", "bar");
     bar.setAttribute("role", "img");
-    bar.setAttribute("aria-label", t("percent_complete", { percent: c.percent }));
-    const fill = make("i");
+    bar.setAttribute("aria-label", c.barLabel);
     fill.style.width = `${c.percent}%`;
     bar.append(fill);
-    card.append(result, bar);
-    if (c.levelLine) card.append(make("p", "level", c.levelLine));
-    if (c.doneLine) card.append(make("p", "", `✓ ${c.doneLine}`));
-    if (next) card.append(next);
+    nodes.push(result, bar);
+    if (c.levelLine) nodes.push(make("p", "level", c.levelLine));
+    if (c.doneLine) nodes.push(make("p", "", `✓ ${c.doneLine}`));
+    return nodes;
+  };
+  const goalCard = (c) => {
+    const card = make("article"), head = make("div", "head"), title = make("h2");
+    card.dataset.goal = c.id;
+    card.dataset.open = "";
+    card.addEventListener("click", (e) => { if (!e.target.closest("button,a")) openDetail(c.id); });
+    title.append(opener(c.id, c.title));
+    head.append(gripFor(c.id, c.title, c.place), title, switchFor(c.id, c.title, true));
+    card.append(head, ...numbers(c));
+    if (c.next) {
+      const next = make("p", c.percent === null ? "moment" : "", `${t("next", { step: c.next.title })}, `);
+      next.append(link(c.next.link, c.next.when));
+      card.append(next);
+    }
     if (c.hint) card.append(make("p", "hint", c.hint));
     return card;
   };
 
+  // --- The details of a goal
+
+  let detailed = null;
+  const openDetail = (id) => {
+    detailed = id;
+    drawDetail();
+    if (!el("detail").open) el("detail").showModal();
+    el("detail").scrollTop = 0;
+  };
+  const drawDetail = () => {
+    const goal = (saved.goals ?? []).find((g) => g.id === detailed);
+    if (!goal) return el("detail").close();
+    const d = buildDetail(saved.profile, goal, saved.steps, day), body = el("detail").querySelector(".body");
+    const top = make("div", "top"), title = make("h2", "", d.title), close = make("button", "close", "×");
+    const nodes = [top];
+    const part = (key, ...content) => { if (content.length) nodes.push(make("h3", "", t(key)), ...content); };
+    const list = (tag, className, items, fill) => {
+      const node = make(tag, className);
+      node.append(...items.map((item) => {
+        const li = make("li");
+        fill(li, item);
+        return li;
+      }));
+      return items.length ? [node] : [];
+    };
+    title.id = "detail-title";
+    close.type = "button";
+    close.setAttribute("aria-label", t("close"));
+    close.addEventListener("click", () => el("detail").close());
+    top.append(title, close);
+    const now = shownView.completed.find((g) => g.id === goal.id), resting = shownView.inactive.find((g) => g.id === goal.id);
+    if (d.card) nodes.push(...numbers(d.card));
+    else if (now) nodes.push(make("p", "stamp", `✓ ${now.word}`), make("p", "result", now.cheer || now.result));
+    else if (resting) nodes.push(make("p", "status quiet", resting.word));
+    part("own_words", ...(d.ownWords ? [make("p", "words", d.ownWords)] : []),
+      ...list("ul", "notes", d.assumptions, (li, text) => { li.textContent = text; }));
+    part("done_when", ...(d.doneWhen ? [make("p", "", d.doneWhen)] : []));
+    part("the_way", ...list("ol", "way", d.milestones, (li, m) => {
+      if (m.done) li.className = "reached";
+      li.append(make("i"), make("span", "", (m.done ? "✓ " : "") + m.title), make("span", "", m.when));
+    }), ...list("ol", "months", d.months, (li, m) => {
+      if (m.now) li.className = "now";
+      li.append(make("b", "", m.month), document.createTextNode(` ${m.text}`));
+    }));
+    if (d.card && goal.style !== "habit") part("coming_up", ...(d.coming.length ? list("ol", "coming", d.coming, (li, s) => {
+      li.append(link(s.link, s.when), document.createTextNode(" "), make("b", "", s.title), make("p", "", s.instructions));
+    }) : [make("p", "", t("nothing_booked"))]));
+    body.replaceChildren(...nodes);
+  };
+  el("detail").addEventListener("click", (e) => { if (e.target === el("detail")) el("detail").close(); }); // beside it
+  el("detail").addEventListener("close", () => { detailed = null; });
+
   let shown = "";
+  let shownView = null;
   const show = () => {
     speak(saved.profile);
-    if (!complete()) return;
+    if (!complete() || holding || drag) return;
     clearTimeout(late);
     const view = buildView(saved.profile, saved.goals, saved.steps, day);
     // The store tells every change twice, first unconfirmed. Building it again would cut the animation short.
-    const now = JSON.stringify([saved.profile, view]);
+    const now = JSON.stringify([saved.profile, view, saved.goals.find((g) => g.id === detailed)]);
     if (now === shown) return;
     shown = now;
+    shownView = view;
     const before = places(), focused = document.activeElement?.id;
     el("today").replaceChildren(...view.todaySteps.map(stepItem));
     el("rest").hidden = view.todaySteps.length > 0 || view.empty;
@@ -447,14 +975,23 @@ if (typeof module !== "undefined") module.exports = { TEXTS, formatMeasure, buil
     el("inactive").replaceChildren(...view.inactive.map(restingItem));
     el("resting").hidden = !view.inactive.length;
     el("resting").querySelector("h2").textContent = t("inactive");
-    el("sound").hidden = view.empty;
-    soundButton();
-    if (focused?.startsWith("switch-")) el(focused)?.focus({ preventScroll: true });
+    el("completed").replaceChildren(...view.completed.map(completedItem));
+    el("finished").hidden = !view.completed.length;
+    el("finished").querySelector("h2").textContent = t("completed");
+    el("order").textContent = t("priority_hint");
+    el("order").hidden = view.cards.length < 2;
+    if (/^(switch|grip|open)-/.test(focused ?? "")) el(focused)?.focus({ preventScroll: true });
     glide(before, flipped);
     flipped = null;
-    if (view.empty) say(t("no_goals"));
+    if (trouble) say(t("not_saved"), true);
+    else if (view.empty) say(t("no_goals"));
     else if (!view.cards.length) say(t("no_active"));
     else say("");
+    changes = view.changes;
+    bar();
+    if (changes.length) findRoad();
+    if (detailed) drawDetail();
+    party(view.completed);
   };
 
   const unavailable = (e) => {
@@ -488,8 +1025,7 @@ if (typeof module !== "undefined") module.exports = { TEXTS, formatMeasure, buil
         show();
       }, unavailable),
       db.collection("goals").onSnapshot(...list("goals")),
-      db.collection("steps").where("plannedStart", ">=", isoDay(-7)).where("plannedStart", "<", isoDay(36))
-        .onSnapshot(...list("steps")),
+      db.collection("steps").onSnapshot(...list("steps")), // all of them: the page counts by itself
     ];
   };
 
@@ -500,8 +1036,13 @@ if (typeof module !== "undefined") module.exports = { TEXTS, formatMeasure, buil
     if (!db) return unavailable();
     store = db;
     listen(db);
+    window.claude.use("room").then((found) => {
+      room = found;
+      findRoad();
+    }, () => {});
     // A page left open overnight has to move on to the new day.
     setInterval(() => { if (stops.length && isoDay() !== day) listen(db); }, 60000);
+    addEventListener("visibilitychange", () => { if (!document.hidden && changes.length) findRoad(); });
     addEventListener("pagehide", stop);
     addEventListener("pageshow", (e) => { if (e.persisted) listen(db); });
   };

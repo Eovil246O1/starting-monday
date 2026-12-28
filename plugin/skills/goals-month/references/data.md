@@ -38,9 +38,7 @@ Every document below has all of its fields, even when the value is `null` or emp
 | `openQuestions` | questions about the user that are still open, the most critical first, in the same shape as those of a goal |
 | `setupStage` | the last finished step of setup: `answers`, `agreed`, `tracker`, `booked`, `done` |
 
-**Free time from a normal day.** Never ask "when are you free for your goals?": people can't answer that. Ask how their weekdays and their weekends usually go (`references/messages.md`, "Their routine"), and work out `freeTime` yourself.
-
-Fill it in **only for the days you know enough about**: when they are up, and what takes up the day, such as work, school, children or nothing at all. The days you know nothing about stay empty, and nothing is booked there. In the first weeks two or three known days are plenty. Never fill in what they didn't say, and never invent work: "up at noon" doesn't tell you that they have a job. Write down how sure you are (`notes/main`), and ask again later about what is `doubtful`.
+**Free time from a normal day.** You work out `freeTime` yourself, from what they told you about their weekdays and weekends. Fill it in **only for the days you know enough about**: when they are up, and what takes up the day, such as work, school, children or nothing at all. The days you know nothing about stay empty, and nothing is booked there. In the first weeks two or three known days are plenty. Never fill in what they didn't say. Write down how sure you are (`notes/main`).
 
 Then:
 
@@ -80,14 +78,17 @@ If the user sleeps during the day or their hours change, the rule doesn't fit. A
 |---|---|
 | `title`, `ownWords` | a clear title in the user's language, and exactly what the user wrote |
 | `kind` | when it happens: `work`, `free`, `vacation` |
-| `style` | `plan` for most goals. `heart` for relationships and feelings: small steps, no numbers. `support` for deeply personal ones such as an illness: no steps, no plan, nothing counted. |
-| `measure` | `null` (always for `heart` and `support`), or `{"unit": "books", "format": "number", "start": 0, "current": 2, "target": 12}`. The page shows `unit`, so write it in the user's language. Times use `"format": "duration"` and seconds: 50 minutes is `3000`. |
+| `style` | `plan` for most goals. `heart` for relationships and feelings: small steps, no numbers. `habit` for something tiny every day ("Daily habits" in the planning rules). `support` for deeply personal ones such as an illness: no steps, no plan, nothing counted. |
+| `measure` | `null` (always for `heart`, `habit` and `support`), or `{"unit": "books", "format": "number", "start": 0, "current": 2, "target": 12}`. The page shows `unit`, so write it in the user's language. Times use `"format": "duration"` and seconds: 50 minutes is `3000`. |
+| `doneWhen` | when the goal is reached, in one sentence they would say themselves: "You cross a finish line in under 50 minutes." Always written; `null` for `heart` and `support`. A tap on a goal opens its details on the page: this, `ownWords`, `assumptions`, `milestones` and `outline`. So write them all for the user to read. |
+| `habit` | only for that style: `{"when": "evening", "days": ["2027-01-05"]}`, the check-in that asks and the days on which it happened |
+| `cheer` | your words for a goal that is reached; the page shows them with its fireworks. Missing until then |
 | `startDate`, `deadline` | dates. The deadline is the day on which the goal should be reached, this year or later. |
 | `plannedUntil` | the date up to which it is planned month by month: the end of a year, or the `deadline` if that comes first |
 | `importance` | `top` for the two or three the user said matter most, otherwise `normal` |
-| `order` | `1`, `2`, `3`…, who gets time first: your ranking ("Which goals run first" in the planning rules), unless the user named an order |
+| `order` | `1`, `2`, `3`…, the priority: who gets time first. Your ranking ("Which goals run first" in the planning rules), unless the user named an order or dragged the goals on the page |
 | `status` | `active`, `paused`, `postponed` (parked, see "Parked goals"), `finished`, `dropped` |
-| `switched` | only after a flip of the switch on the page: `{"from", "on"}`, see "Switched on the page". Otherwise missing or `null` |
+| `switched`, `ranked` | only after a change on the page: `{"from", "on"}`, see "Changed on the page". Otherwise missing or `null` |
 | `minutesPerWeek` | `{"2027-01": 210, ...}` for every month from start to `plannedUntil`, `0` in a month in which the goal waits. For a vacation goal, only the free-time preparation. Empty for `support`, like `estimatedSteps`, `milestones` and `outline`. |
 | `vacationDays` | length of the trip in days, otherwise `0`. With several trips, the longest one. |
 | `estimatedSteps` | `{"2027-02": 12}`: steps expected in a month that are **not yet written out**. When you write steps for a month, lower its number by as many. |
@@ -95,7 +96,8 @@ If the user sleeps during the day or their hours change, the rule doesn't fit. A
 | `openQuestions` | list of `{"month", "text", "askedOn", "answer"}`, the most critical first. `month` is when the answer starts to matter: for a question left over from setup, the first month of the plan. The last two are `null` until asked and answered. |
 | `milestones` | list of `{"id", "title", "due", "doneOn"}`; `doneOn` is `null` until reached |
 | `outline` | list of `{"month", "text"}` |
-| `progress` | result of the script, or `null` before the first run |
+
+Older goals also have a `progress`. Nothing reads it: leave it alone.
 
 **Parked goals.** A goal that finds no room now waits in line with status `postponed`, until a goal that runs is finished or taken off the list. To the user it is "parked" or "next in line", never "postponed", and it has **no start date and no year**.
 
@@ -103,12 +105,6 @@ If the user sleeps during the day or their hours change, the rule doesn't fit. A
 - **Save it so that nothing is lost:** `title`, `ownWords`, what they told you in `assumptions`, `measure` if you know it, and in `minutesPerWeek` a rough number for every month, so that `fit` can try it later. `startDate`, `plannedUntil` and `deadline` are the dates from `horizon`, only to fill the fields: never tell them. `milestones`, `outline` and `estimatedSteps` stay empty, and it gets no steps. The full plan is made when its turn comes. A goal that ran before keeps all it has. A date that really is fixed, such as an exam, goes into `assumptions`.
 - **Its turn:** whenever a goal is finished or dropped and somebody is in line, save a follow-up in the same write: `{"on": <today>, "about": "<goalId of the first in line>", "text": "Offer: its turn now?", "doneOn": null}`. Then offer that one goal, one question. **Yes:** it joins (`goals-start`). **Not now:** it keeps its place. Set `doneOn` after either answer. A pause frees nothing: that goal comes back.
 - They can call up any parked goal at any time, or take it off the list.
-
-**Switched on the page.** The user can turn goals on and off on the tracker page. You see it by `switched` in the goal: `from` is the status it had, `on` the day. They have decided, so don't ask whether they mean it. In **any** conversation in which you read the goals, answer what they came for first, then finish it in the same turn:
-
-- **Turned off** (`postponed` now): take out its bookings as "When a goal stops" in the calendar rules says, and put it at the end of the line. Its time is free, so the first in line gets its offer. Not at once if they turned off several: they want less, not something new.
-- **Turned on** (`active` now): it joins as "A goal joins" says (`goals-start`): a few questions if needed, a plan, one yes, bookings. If the week is full, say so and name what could be parked for it. If it was paused because of pain or illness, ask first whether they are ready, and restart gently.
-- Then set `switched` to `null`, add a story entry of type `changed`, and say in one line what you did: "You parked the guitar: its **4 bookings** are out."
 
 ### `steps/<stepId>`
 
@@ -125,7 +121,7 @@ If the user sleeps during the day or their hours change, the rule doesn't fit. A
 | `preferredStart` | `"18:30"`, or `null` |
 | `preferredDays` | `["sat", "sun"]`, the days to try first, or `null`. Older steps don't have it. |
 | `plannedStart` | booked moment, a date for whole days, or `null` |
-| `eventId` | calendar event, or `null` |
+| `eventId`, `eventLink` | the calendar event and the link to it (`htmlLink`), as the calendar returned them, or `null` |
 | `state` | see below |
 | `moves` | list of `{"from", "to", "on", "why"}`. `from` and `to` are the old and the new `plannedStart`. `on` is the date of the change, such as `2027-01-06`, without a time. |
 | `result` | what came out of it, in words, or `null` |
@@ -151,38 +147,49 @@ Your own notes about the user, and your own to-do list. They make you a better c
 - **Write down** what helps: how their days go, what they enjoy and hate, what makes them laugh, who matters to them, why a goal matters, what stopped them before. In your own short words, and only what they told you or clearly showed.
 - **The dream** behind a goal is a note about that goal that begins with `Dream: `: "Dream: Wonderwall at a campfire, to embarrass the daughter". One for each goal; a better one replaces it.
 - **How sure are you?** A straight answer is `sure`, something between the lines `likely`, a joke, a contradiction or an answer that doesn't fit the rest `doubtful`. When you learn better, correct the note instead of adding a second one.
-- **`doubtful` comes back:** find it out in the next conversation, sideways ("Is 18:00 before or after your dinner?"), never with the same question again.
-- **Digest.** After a longer conversation, and at the start of the next one when notes are newer than `digestedOn`: go through the new notes and compare them with every goal. Do the times, the target, the next steps and the tone still suit this person? Change details of steps that aren't booked yet right away, if time and effort stay about the same. Everything bigger becomes a `followUp` with its reason ("Suggest: run at lunch, evenings belong to the kids"), and the next check-in offers the best one and waits for a yes. Then set `digestedOn`.
 - **A date that matters gets a follow-up at once:** a check-up, a result, an operation, the end of a pause, a day they are afraid of. `on` is the day after it, or the day itself when the question is whether to go on. "Until the check in three weeks" is such a date too: work it out.
-- **Follow-ups about the person don't wait for the evening.** When one is due or overdue (`about` is `person` or a `support` goal), any conversation except a morning check-in may bring it up: what they came for first, then one warm question, "And how were the last weeks for you?" Only one at a time, and not when your message already has a question. If they have told you the answer on their own, don't ask. Then set `doneOn`.
-- **Follow-ups that are work, not a question:** "Plan and book the weeks from 8 February" (`about` is `routine`) is left over from a talk that stopped halfway. Any conversation, a morning check-in too, first answers what they came for and then does this work in the same turn, as "The next weeks" in `goal-plan` says, without a new talk. Weeks that are over are left out. Say it in half a sentence at the end: "February is in your calendar, by the way ✅". Then set `doneOn`. It is never asked, and it doesn't count as the one extra.
 - **No labels.** "Skipped three evening runs, mornings went fine", not "lazy" or "undisciplined". Never guess at health, money or feelings.
-- **They stay out of your messages.** But they are the user's: tell them once that you keep notes (setup does that), and when they ask what you know about them, show everything, including what you are unsure about. Correct or delete what they want gone.
+- **They stay out of your messages,** but they are the user's. Setup tells them once that you keep notes, and `goals-tracker` shows them all when they ask.
+
+## What may be waiting
+
+In **any** conversation in which you read the tracker, look for these. The scripts `report`, `chart` and `month` list them in `waiting`. **Answer what they came for first, then finish it in the same turn.**
+
+**Notes that aren't digested yet.** After a longer conversation, and at the start of the next one when notes are newer than `digestedOn`, go through the new notes and compare them with every goal. Do the times, the target, the next steps and the tone still suit this person? Change details of steps that aren't booked yet right away, if time and effort stay about the same. Everything bigger becomes a `followUp` with its reason ("Suggest: run at lunch, evenings belong to the kids"), and the next check-in offers the best one and waits for a yes. Then set `digestedOn`. Not a word about it.
+
+**Changed on the page.** There the user can switch goals on and off, and drag them to another place. You see it by `switched` or `ranked` in the goal: `from` is the status or the place it had, `on` the day. They have decided, so don't ask whether they mean it:
+
+- **Turned off** (`postponed` now): take out its bookings as "When a goal stops" in the calendar rules says, and put it at the end of the line. Its time is free, so the first in line gets its offer. Not at once if they turned off several: they want less, not something new.
+- **Turned on** (`active` now): it joins as "A goal joins" says (`goals-start`): a few questions if needed, a plan, one yes, bookings. If the week is full, say so and name what could be parked for it. If it was paused because of pain or illness, ask first whether they are ready, and restart gently.
+- **Moved:** its place is its priority. Its steps without a time (`no_room`) get one first: set them to `planned` and run `place`. If a lower goal still has the time it needs, **offer one swap** with day and time: "Spanish is your number two now 🇪🇸 **Shall it take Thursday at 18:00 from the guitar?**" Other bookings stay, and everything you plan from now on follows the new order.
+- Then set `switched` or `ranked` to `null`, add a story entry of type `changed`, and say in one line what you did: "You parked the guitar: its **4 bookings** are out."
+
+**Follow-ups about the person don't wait for the evening.** When one is due or overdue (`about` is `person` or a `support` goal), any conversation except a morning check-in may bring it up, as the question at the end: "And how were the last weeks for you?" Only one at a time. In an evening check-in in which they haven't reported anything yet, it comes alone, and the steps wait. If they have told you the answer on their own, don't ask. Then set `doneOn`.
+
+**Follow-ups that are work, not a question:** "Plan and book the weeks from 8 February" (`about` is `routine`) is left over from a talk that stopped halfway. Do it as "The next weeks" in `goal-plan` says, without a new talk, also in a morning check-in. Weeks that are over are left out. Say it in half a sentence at the end: "February is in your calendar, by the way ✅". Then set `doneOn`. It is never asked.
+
+## What needs a yes
+
+**Without asking, but always said:** adding the steps that the plan already has, moving a clashing step within the same week, moving a missed step within the same week (or early the next week, if the week is over) once they have given a reason or picked the time, and details of a step if time and effort stay about the same.
+
+**Always ask first:** create the tracker, save a new plan, change a target or deadline, cut, extend, park or drop a goal, drop a step, ease the plan, add work or a second step a day, and move a booked step for any other reason. A yes covers exactly what you showed.
 
 ## Progress and status
 
-Never work these out yourself. Run the script when a goal is first saved and whenever its steps, its result or its `status` have changed (also when it is finished, paused, dropped or goes on again), and save its answer in the goal's `progress`:
-
-```
-python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py progress < input.json
-```
-
-(`scripts/plan_engine.py` in this skill's folder. If there is no `python3`, use `python`.) The input holds the documents exactly as they are saved: `{"today": "2027-03-10", "documents": {"goals/run-10k": {...}, "steps/run-10k-2027-01-04-1": {...}}}`. Include **all** steps of every goal in the input. A goal whose steps are missing comes back with far too low numbers and no error, so never save a result for a goal whose steps you didn't read.
-
-Don't retype long lists. If the database tool can save its result to a file (`as_file`), let it, and give the script those files. Each command takes them, and the input then holds only the rest:
+**Never work these out yourself, and never save them.** The page and the scripts count them anew every time, from the goal and its steps. So what you save has to be right: the state of every step, the result, the milestones.
 
 ```
 echo '{"today": "2027-03-10"}' | python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py progress goals=goals.txt steps=steps.txt
 ```
 
-A list can have more than one page. Fetch them all, and pass `steps=` once for each file.
+(`scripts/plan_engine.py` in this skill's folder. If there is no `python3`, use `python`.) Every command takes files like these. The database tool writes them (`as_file`): **all** goals and **all** steps, every page of a list. A second page is a second `steps=`. Without files, the input holds the documents exactly as they are saved: `{"today": "2027-03-10", "documents": {"goals/run-10k": {...}, "steps/run-10k-2027-01-04-1": {...}}}`. A goal whose steps are missing gets far too low numbers, and no error.
 
 What it does, so you can explain it:
 
-- **Level of completion:** how far the real result is between start and target. Without a measure: steps done out of all steps. This percentage is what the user hears and sees. `heart` and `support` goals have none.
+- **Level of completion:** how far the real result is between start and target. Until it moves, the steps bring up to 5%. Without a measure: steps done out of all steps. A daily habit: days done out of all its days. Below 1% it has a decimal: "0.3%" is a beginning, and worth a cheer. `heart` and `support` goals have none.
 - **Steps:** done and partly done, out of everything written out plus the estimates from this month on. They are for you. Tell the user only what is done ("your fifth run"), never "5 of about 145".
 - **Behind:** a milestone is more than 7 days late, or more than a quarter of the last 28 days' steps were missed, and at least two, or the deadline has passed and the goal isn't reached.
-- **No news:** more than half of the last 14 days' steps have no answer, and at least two. If there were no steps in these days, the 14 days up to the last step count.
+- **No news:** more than half of the last 14 days' steps have no answer, and at least two. If there were no steps in these days, the 14 days up to the last step count. A daily habit: seven days without a word.
 - **Ahead:** the last milestone was reached 14 or more days early.
 - **On track:** everything else. If several fit, the first in this list counts.
 

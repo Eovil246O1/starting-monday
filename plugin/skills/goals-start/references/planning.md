@@ -12,7 +12,10 @@ Then look at what kind of goal it is, because not every goal is a project:
 |---|---|---|
 | `plan` | run 10 km, read 12 books, pass an exam, save money | the rules below |
 | `heart` | a good relationship with my children, be a better friend, feel less lonely, be more patient | `references/personal.md` |
+| `habit` | up by eight, a diary, a morning prayer | "Daily habits" below |
 | `support` | beat cancer, get through a divorce, grief, a wish for a child | `references/personal.md`. No plan at all. |
+
+**Daily habits** are tiny things for every day, a few minutes, nothing to learn. They need no time in the calendar, only somebody who asks. So: `style` `habit` with the check-in that asks for it (`when`), no `measure`, no steps, no milestones, `minutesPerWeek` empty, `deadline` as `plannedUntil`. **Up to three run from the first day,** besides the four to six goals, the others are parked. Say what happens to them: "**Diary and prayer:** no booking, I'll simply ask 🌙" Something that needs practice or half an hour, such as meditation for beginners, is a normal goal.
 
 ### 2. Decide when it can happen
 
@@ -39,28 +42,18 @@ echo '{"today": "2027-01-15", "year": null}' | python3 ${CLAUDE_SKILL_DIR}/scrip
 - **A goal that takes longer than the year** gets its honest deadline after it, such as October 2028. It isn't "not realistic", it only takes longer: say how far they will be in December and when they will be there.
 - **`plannedUntil`** of the goal is the date from the script, or its `deadline` if that is earlier. Everything up to there is planned month by month. The rest follows when the new year is planned.
 
-### 4. Ask a little, the important things first
+### 4. Ask a little
 
-Follow "Asking questions" in `references/messages.md`: at most three questions, one short follow-up, then the user chooses between **Elaborate further** and **Let's move on**. **Wait for the answers.** Don't send a draft plan along with the questions.
-
-What can make a plan useless or unsafe:
-
-- Fitness and health: where they are now, and any injuries or health conditions.
-- Skills and exams: the current level, and the date if one is fixed.
-- Trips: usually nothing, if the vacation dates are known. Otherwise the dates.
-
-**A vague goal** ("get fit", "be happier") gets one question that makes it concrete: what would be different by the end of the year? If it is about fitness or health, the second question in the same message is how active they are now and whether anything hurts or needs care. If the user doesn't know what they want, plan the goal without a measure, around regular habits, starting gently. Never invent a number for them.
+As "Asking questions" in `references/asking.md` says: its table shows what is critical, and what you do when it stays open. A trip usually needs no question if the vacation dates are known.
 
 ### 5. Decide the rest yourself
 
-You are the coach: what you didn't ask, you decide, the way an experienced coach would. Save each such decision in the goal's `assumptions` ("no coach, normal running shoes"), and present the plan without doubts: "We start with three easy walk-runs", not "I'll start gently until I know more". The user can change anything, and gets an honest answer when they ask why. The user's timetable is never decided for them (`references/data.md`, "Free time from a normal day"). Whatever would change the plan later becomes an **open question**, tied to the month when the answer matters: "Is there a track nearby?" belongs to the month in which intervals begin. Questions left over from setup belong to the first month of the plan. The check-ins ask them bit by bit, and the plan follows the answers.
-
-Without an answer about injuries or health, never assume that all is well: plan the gentlest start without making a point of it, note it as `doubtful`, and put that question first.
+You are the coach: what you didn't ask, you decide, the way an experienced coach would. Save each such decision in the goal's `assumptions` ("no coach, normal running shoes"), and present the plan without doubts: "We start with three easy walk-runs", not "I'll start gently until I know more". They can change anything. Only their timetable is never decided for them. Whatever would change the plan later becomes an **open question**, tied to the month when the answer matters: "Is there a track nearby?" belongs to the month in which intervals begin. Questions left over from setup belong to the first month of the plan. The check-ins ask them bit by bit, and the plan follows the answers.
 
 ### 6. Check that it is safe and realistic
 
 - Fitness: total weekly training time grows by at most about 10% from one week to the next, starting from what the user does now, with an easier week about every fourth. Add up each week and compare it with the week before.
-- If the goal is unsafe or out of reach in the time ("lose 20 kg by March"), say so kindly, give the reason in a sentence, and offer the nearest target that is safe, plus when the full goal could be reached. Plan the safe version once the user agrees. For health goals, mention when a doctor should be involved.
+- If the goal is unsafe or out of reach in the time ("lose 20 kg by March"), say so kindly, give the reason in a sentence, and offer the nearest target that is safe, plus when the full goal could be reached. For health goals, mention when a doctor should be involved.
 
 ### 7. What a plan contains
 
@@ -91,25 +84,8 @@ Somebody who starts fifteen goals finishes none. **Up to six goals:** those that
    - **Impact:** how much would it change their life in a year? Health, sleep, the people they love, income and what they dream of weigh more than something that is only nice to have finished. A goal that makes others easier (sleep, typing, getting up) counts double.
    - **Reach:** how likely is it from where they stand, with their hours, and what they already do today?
 3. **Mix them:** one or two **big ones** that need steady work all year, one or two **quick wins** they can finish and cheer within four to eight weeks, and the rest in between. Never only marathons, and never only small stuff. Not two new hard habits at the same time.
-4. **Set `order` by this:** the running goals first, then the line of the parked ones, the best next goal first. A quick win makes room for the next goal soon.
+4. **Set `order` by this,** unless they named an order. It is the priority, and the calendar follows it: the running goals first, then the line of the parked ones, the best next goal first. A quick win makes room for the next goal soon.
 5. **Say why in one line,** and let them swap: "**Running and Spanish** change your year the most, and **the flat** is your quick win by February."
-
-## From easy times to hard ones
-
-Starting is the hardest part. So a new habit begins at the most comfortable time they have, and earns the harder ones:
-
-| Level | When | For example |
-|---|---|---|
-| 1 | the easiest: a free morning at the weekend, or a day without a fixed plan | the run on Saturday at 10:00 |
-| 2 | a working day, after work | Tuesday at 18:00 |
-| 3 | a working day, before work | Tuesday at 6:30 |
-
-- **At the start** the goals that take the most effort to begin get level 1: `preferredDays` in their steps, such as `["sat", "sun"]`, and `place` looks there first. Small, light steps, such as five pages, can go to a working day from the first week. What they told you wins: someone who loves mornings begins there.
-- **Up one level** when the last three steps in a row were done, and only with one goal at a time: first one of its steps moves, the others stay. "Three Saturdays in a row! 🔥 **Shall one run move to Tuesday after work?**" Level 3 only if it helps them and they get enough sleep.
-- **Down one level** when two of the last three were missed or moved: back to the last time that worked, and shorter. No comment on what was missed: "**Saturday at 10:00 worked like a charm. Back to that?**"
-- Never up and down in the same week, and not every goal has to climb. Where it works and they are happy, it stays.
-- A new time for steps that are booked needs a yes. When you plan the next weeks it is simply part of the plan, and you say it. Level 3 needs hours in `freeTime`: add them after the yes.
-- Save a note about the goal: "Level 2 since 9 March, evenings work".
 
 ## Quick wins first
 
@@ -158,7 +134,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py fit < input.json
 
 - `start`: today, or the Monday of the first written-out week if that is later.
 - `documents`: the profile and all goals, exactly as saved. Before the tracker exists, use the same shape for the plans you just made.
-- `busy`: everything in the calendar for the 28 days from `start`. Give local times and drop the offset (`+01:00`). `allDay` is true for whole-day entries. `free` is true when the event leaves the user's time open: for an event with a time, take what the calendar shows. For a **whole-day entry marked as free, go by its title**, because calendars mark every new whole-day entry as free: a birthday, a public holiday or a reminder leaves the day open (`true`), but a journey, a day off somewhere else, a conference or guests don't (`false`). Leave out events that carry a `Starting Monday step:` line, because their time is already counted in the goals.
+- `busy`: everything in the calendar for the 28 days from `start`, filled in as "Finding times" in `references/calendar.md` says (open it now), also which whole-day entries are free. Leave out events that carry a `Starting Monday step:` line, because their time is already counted in the goals.
 
 ### What comes back
 
@@ -169,13 +145,13 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py fit < input.json
 
 - It plans to 85% of the available time and keeps the rest as slack. Vacation days count in full.
 - The calendar lowers free time only in the months the next 28 days touch. Later months use the usual free hours. Vacation days in those 28 days are left out, because they say nothing about a normal week. With hours by date, it takes the average of the weeks whose hours are known.
-- Goals marked `top` get their time first, then the others in the user's order. Only active goals count.
+- Goals marked `top` get their time first, then the others by `order`. Only active goals count.
 - **fits:** enough time in every month.
 - **too_big:** not enough in the worst month, but at least 40% of what it needs. It keeps what is there.
 - **no_room:** less than 40%. It gets no time, so the next goal may still fit.
 - A trip has to fit into one vacation and end by the goal's deadline. With several trips in one goal, compare the others with the remaining vacations yourself and say so.
 
-`no_free_time` means the free hours for the coming four weeks are unknown, and `no_work_minutes` that nobody agreed how much work time goals may take. Ask what a normal day looks like, or for the shifts, and work out the free times (`references/data.md`, "Free time from a normal day"). Never assume zero.
+`no_free_time` means the free hours for the coming four weeks are unknown, and `no_work_minutes` that nobody agreed how much work time goals may take. Ask as "Their routine" in `references/asking.md` says. Never assume zero.
 
 ### What to suggest
 
@@ -185,5 +161,4 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py fit < input.json
 - **A few goals that move beat many that crawl.** Protect the `top` goals. If one of them is too big, it gets more time or a smaller target. Any other that is too big may be parked instead, if what is left of it would be too little to enjoy. Never stretch the week, with extra hours or a second step a day, only to park fewer.
 - Show the numbers behind each verdict, in hours a week.
 - `heart` goals count with their time but get no verdict of their own in what you show. `support` goals are not in the result at all, and you don't mention them there.
-- You only suggest. Nothing is cut, extended or parked until the user agrees.
 - If the user keeps everything anyway, accept it, write the risk into the goal's `assumptions`, and book the most important goals first. What finds no time is "no room this week", not missed.

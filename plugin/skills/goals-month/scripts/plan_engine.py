@@ -12,18 +12,33 @@ Documents can also come from files that the database tools saved, one document p
     python3 plan_engine.py progress goals=goals.txt steps=steps.txt < input.json
 
 horizon   {"today", "year": null}     -> {"firstWeek": "2027-01-18", "plannedUntil": "2027-12-31"}
+report    "today", "steps", ...       -> {"save": [...], "chart": {...}, "next": [...], ...}, see below
 progress  also needs "today"          -> {"goals": {"<goalId>": {completion, ...}}}
-chart     also "today", "show"     -> {"shown": ["<goalId>"], "drawing": "<div ...", "text": "..."}
-month     also needs "today"          -> {"goals": {...}, "attention": [...], "best": "run"}
+chart     also "today", "show"        -> {"shown": ["<goalId>"], "drawing": "<div ...", "text": "..."}
+month     also needs "today"          -> {"goals": {...}, "attention": [...], "best": "run", "remember": [...], "todo": [...]}
 check     needs only the documents    -> {"problems": ["goals/run: deadline: ..."]}
 fit       also needs "start", "busy"  -> {"months": [...], "goals": [...]}
-place     also "start", "end", "busy" -> {"placed": [...], "unplaced": [...]}
+place     also "start", "end", "busy" -> {"placed": [...], "unplaced": [...], "todo": [...]}
 
 "start" is a date, or the present moment (2027-01-06T20:45): nothing is placed before it.
 
-"show" is "overview" for all active goals, or a list of goal IDs. With a list, "gain" can be a text
-such as "gained today, {points}": it says how far a goal has moved since its saved "progress".
-"done", such as "{count} done so far", adds how many steps of each goal are done.
+"show" is "overview" for all active goals that have begun, or a list of goal IDs. "done", such as
+"{count} done so far", adds how many steps of each goal are done.
+
+"report" is one call for everything somebody did. Only what they said is given:
+
+    {"today": "2027-03-10T20:45", "steps": {"run-2027-03-08-1": {"state": "done", "result": "their words"}},
+     "current": {"read-12": 3}, "habits": {"diary": ["2027-03-10"]}, "milestones": {"run": ["m2"]},
+     "finish": ["photo-book"], "chart": true, "gain": "gained today, {points}", "done": "{count} done so far"}
+
+    save            ready writes for the database, all in one call: steps, story, results, a goal that is finished
+    chart           as from "chart", the overview if it is due, or null when none belongs into the answer
+    next            the next booked times, each with its weekday and the link to it in the calendar
+    finished        goals that are now reached, with the bookings they still have
+    askIfFinished   goals whose last step is done: the user decides
+    askToday        what else belongs to today and has no answer: daily habits, booked steps that are over.
+                    Empty when a goal is reached, because that day has its own question
+    waiting         what else needs the coach's attention
 
 "busy" is what is in the calendar: [{"start", "end", "allDay": false, "free": false}].
 
@@ -39,9 +54,10 @@ import sys
 from datetime import date, datetime, timedelta
 from fractions import Fraction
 
+PAGE_VERSION = 7  # the version of the tracker page in src/page/tracker.html
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 KINDS = ("work", "free", "vacation")
-STYLES = ("plan", "heart", "support")  # support: deeply personal, nothing is planned or counted
+STYLES = ("plan", "heart", "habit", "support")  # habit: tiny and daily, never booked. support: nothing is planned or counted
 GOAL_STATUS = ("active", "paused", "postponed", "finished", "dropped")
 STEP_STATE = ("planned", "booked", "done", "partly", "unanswered", "missed", "dropped", "no_room")
 TRACK = ("behind", "no_news", "ahead", "on_track", "paused", "postponed", "finished", "dropped")
@@ -50,6 +66,8 @@ ENTRY_TYPE = ("started", "done", "partly", "missed", "moved", "changed", "milest
 
 BEHIND_AFTER_DAYS = 7
 AHEAD_BY_DAYS = 14
+HABIT_QUIET_DAYS = 7    # a daily habit without a word for so long is "no news"
+EARLY_PERCENT = 5       # what steps alone can bring a goal whose measured result hasn't moved yet
 PLAN_PERCENT = 85       # the rest of the available time stays free as slack
 TOO_BIG_PERCENT = 40    # with less than this share of its time left, a goal has no room
 CALENDAR_DAYS = 28      # how far ahead the calendar says something about free time
@@ -57,6 +75,14 @@ GRID_MINUTES = 15       # steps start on the quarter hour
 STEPS_PER_DAY = 1       # the calm pace, unless the profile says otherwise
 BREAK_MINUTES = 60      # between two steps on the same day
 MONTH_DAYS = 28         # how far the monthly look back reaches
+OVERVIEW_DAYS = 7       # how often all goals are shown together
+REMEMBER = 8            # how many notes are handed out for the monthly talk
+QUESTIONS = 4           # how many questions for a long wait are handed out at once
+CURIOUS = (             # what is really behind a goal, asked sideways: the coach says them in its own words
+    "picture the day you've done it. Where are you, and who's next to you?",
+    "who or what put this one into your head?",
+    "what would be different on an ordinary Tuesday once you have it?",
+    "when did you last enjoy it so much that you forgot the time?")
 ENOUGH_ANSWERS = 2      # fewer steps with an answer say nothing about a goal
 GOOD_SHARE = 0.75       # a goal with less of its steps done needs attention
 NEXT_YEAR_FROM = 10     # from October on, this year alone is too short to plan
@@ -136,8 +162,12 @@ def _monday_from(day):
 # --- progress --------------------------------------------------------------
 
 def progress(goal, steps, today):
-    """Level of completion and status of one goal. `steps` are the steps of this goal only."""
+    """Level of completion and status of one goal. `steps` are the steps of this goal only.
+
+    src/page/model.js works out the same for the page: change both, a test compares them."""
     now = _date(today)
+    if goal.get("style") == "habit":
+        return _habit_progress(goal, now)
     counted = [s for s in steps if s["state"] != "dropped"]
     done = sum(1 for s in counted if s["state"] in ("done", "partly"))
     later = sum(n for month, n in (goal.get("estimatedSteps") or {}).items() if month >= today[:7])
@@ -146,17 +176,50 @@ def progress(goal, steps, today):
         completion = None
     elif goal["status"] == "finished":
         completion = 100
-    elif goal.get("measure"):
-        completion = _measured(goal["measure"])
     else:
-        completion = done * 100 // total if total else 0
+        # All that is written out is done, but the plan goes on: somebody forgot the estimates.
+        completion = _percent(done, total + (done == total and _goes_on(goal, today)))
+        if goal.get("measure"):
+            completion = max(_measured(goal["measure"]), min(completion, EARLY_PERCENT))
     return {"completion": completion, "stepsDone": done, "stepsTotal": total,
             "track": _track(goal, counted, now, completion)}
+
+
+def _percent(done, total):
+    """How far something is: 100 always means all of it, and what was done is never 0."""
+    return _shown(max(0.1, done * 100 / total)) if done > 0 and total else 0
+
+
+def _shown(percent):
+    """Rounded down. Below 1 with one decimal, so that a first small step is seen, then in whole numbers."""
+    percent = round(percent, 6)
+    return math.floor(percent) if percent >= 1 or percent <= 0 else math.floor(percent * 10) / 10
+
+
+def _goes_on(goal, today):
+    until = min(goal["plannedUntil"], goal["deadline"])[:7]
+    return any(n and today[:7] < month <= until for month, n in goal["minutesPerWeek"].items())
+
+
+def _habit_days(goal):
+    """The days on which a daily habit happened, each once."""
+    days = (goal.get("habit") or {}).get("days") or []
+    return sorted({d for d in days if goal["startDate"] <= d <= goal["deadline"]})
+
+
+def _habit_progress(goal, now):
+    days, start = _habit_days(goal), _date(goal["startDate"])
+    total = (_date(goal["deadline"]) - start).days + 1
+    quiet = (now - (_date(days[-1]) if days else start)).days >= HABIT_QUIET_DAYS
+    return {"completion": 100 if goal["status"] == "finished" else _percent(len(days), total),
+            "stepsDone": len(days), "stepsTotal": total,
+            "track": goal["status"] if goal["status"] != "active" else "no_news" if quiet else "on_track"}
 
 
 # --- chart -----------------------------------------------------------------
 GAIN_TEXT = "gained today, {points}"
 DONE_TEXT = "{count} done so far"
+COMPLETED_TEXT = "Completed"
 BAR_BLOCKS = 10  # characters in a bar made of text
 
 # The finished picture comes first. It only moves where nobody has asked for less motion.
@@ -171,6 +234,11 @@ CHART_STYLE = """
 .sm-chart .sm-new{flex:none;background:#00b894}
 .sm-chart .sm-soft{margin-top:6px;font-size:15px;color:#50546b}
 .sm-chart .sm-soft b{display:inline-block;color:#0c6b35}
+.sm-chart .sm-party{position:relative;padding:26px 0 10px;text-align:center}
+.sm-chart .sm-party .sm-title{font-size:20px;font-weight:800}
+.sm-chart .sm-stamp{display:inline-block;margin:14px 0 10px;padding:4px 16px;border:3px solid #0c6b35;border-radius:8px;color:#0c6b35;font-size:20px;font-weight:800;transform:rotate(-6deg)}
+.sm-chart .sm-firework{position:absolute;width:0;height:0;pointer-events:none}
+.sm-chart .sm-firework i{position:absolute;width:6px;height:6px;border-radius:50%;transform:rotate(var(--a)) translateX(34px)}
 @media (prefers-color-scheme: dark){
 .sm-chart{background:#181d31;color:#f1f3fb}
 .sm-chart .sm-bar{background:#313a5e}
@@ -178,12 +246,17 @@ CHART_STYLE = """
 .sm-chart .sm-new{background:#6fdc98}
 .sm-chart .sm-soft{color:#b3b9cf}
 .sm-chart .sm-soft b{color:#6fdc98}
+.sm-chart .sm-stamp{border-color:#6fdc98;color:#6fdc98}
 }
 @media (prefers-reduced-motion: no-preference){
 .sm-chart .sm-now{animation:sm-grow .7s ease-out both}
 .sm-chart .sm-new{animation:sm-grow .6s .8s ease-out both}
 .sm-chart .sm-gain{animation:sm-fade .3s 1.1s both}
 .sm-chart .sm-gain b{animation:sm-pop .7s 1.3s both}
+.sm-chart .sm-stamp{animation:sm-stamp .5s .6s cubic-bezier(.3,1.6,.6,1) both}
+.sm-chart .sm-firework i{animation:sm-burst 1.5s calc(.9s + var(--d)) ease-out 3 both}
+@keyframes sm-stamp{from{opacity:0;transform:rotate(-6deg) scale(2.6)}}
+@keyframes sm-burst{0%{opacity:0;transform:rotate(var(--a)) translateX(0)}15%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(64px) scale(.4)}}
 @keyframes sm-grow{from{width:0}}
 @keyframes sm-fade{from{opacity:0}}
 @keyframes sm-pop{0%{transform:scale(.3)}55%{transform:scale(1.9)}100%{transform:scale(1)}}
@@ -191,12 +264,15 @@ CHART_STYLE = """
 """
 
 
-def chart(goals, steps, today, show, gain=None, done=None):
-    """The same progress twice: a finished drawing (HTML), and text for apps that can't show one."""
+def chart(goals, steps, today, show, before=None, gain=None, done=None, completed=None):
+    """The same progress twice: a finished drawing (HTML), and text for apps that can't show one.
+    `before` is the level of completion of some goals before what they just did."""
     overview = show == "overview"
-    if overview:
-        chosen = sorted((g for g in goals if g["status"] == "active" and g.get("style") != "support"),
-                        key=lambda g: (g["importance"] != "top", g["order"]))
+    mine = {g["goalId"]: [s for s in steps if s["goalId"] == g["goalId"]] for g in goals}
+    fresh = {g["goalId"]: progress(g, mine[g["goalId"]], today) for g in goals}
+    if overview:  # a goal that hasn't begun has nothing to show yet
+        chosen = sorted((g for g in goals if g["status"] == "active" and g.get("style") != "support"
+                         and (fresh[g["goalId"]]["completion"] or fresh[g["goalId"]]["stepsDone"])), key=_by_priority)
     else:
         by_id = {g["goalId"]: g for g in goals}
         unknown = [goal_id for goal_id in show if goal_id not in by_id]
@@ -205,41 +281,34 @@ def chart(goals, steps, today, show, gain=None, done=None):
         chosen = [g for g in map(by_id.get, show) if not _personal(g) and g["status"] in ("active", "finished")]
     if not chosen:
         return {"shown": [], "drawing": None, "text": ""}
-    if gain and "{points}" not in gain:
+    if not gain or "{points}" not in gain:
         gain = GAIN_TEXT
     if done and "{count}" not in done:
         done = DONE_TEXT
+    completed = _one_line(completed or COMPLETED_TEXT)
     drawn, written = [], []
     for g in chosen:
-        mine = [s for s in steps if s["goalId"] == g["goalId"]]
-        title = _one_line(g["title"])
+        name, title = g["goalId"], _one_line(g["title"])
         if _personal(g):
-            following = _next_title(mine, today)
+            following = _next_title(mine[name], today)
             drawn.append(_draw_moment(title, following))
             written.append("**%s**" % title + ("\n" + following if following else ""))
             continue
-        fresh = progress(g, mine, today)
-        now, before = fresh["completion"], _before(g, fresh)
-        points = now - before if gain and not overview and before is not None else 0
-        # Most steps don't move the percentage, but every one of them moves this number.
-        count = _one_line(done).replace("{count}", str(fresh["stepsDone"])) if done and fresh["stepsDone"] else ""
+        now = fresh[name]["completion"]
+        if g["status"] == "finished" or (now == 100 and g.get("measure")):
+            drawn.append(_draw_party(title, completed))
+            written.append("🎆 **%s** 🎆\n%s 100%%\n🏆 **%s**" % (title, _text_bar(100), completed))
+            continue
+        points = _shown(max(0, now - (before or {}).get(name, now)))
+        # Some steps don't move the percentage, but every one of them moves this number.
+        count = _one_line(done).replace("{count}", str(fresh[name]["stepsDone"])) if done and fresh[name]["stepsDone"] else ""
         drawn.append(_draw_goal(title, now, points, gain, count))
-        written.append("**%s**\n%s %d%%" % (title, _text_bar(now), now)
-                       + ("\n*%s*" % _one_line(gain).replace("{points}", "+%d" % points) if points > 0 else "")
+        written.append("**%s**\n%s %s%%" % (title, _text_bar(now), now)
+                       + ("\n*%s*" % _one_line(gain).replace("{points}", "+%s" % points) if points > 0 else "")
                        + ("\n✓ %s" % count if count else ""))
     return {"shown": [g["goalId"] for g in chosen],
             "drawing": '<div class="sm-chart"><style>%s</style>%s</div>' % (CHART_STYLE, "".join(drawn)),
             "text": "\n\n".join(written)}
-
-
-def _before(goal, fresh):
-    """Where the bar stood before this report, or None when nothing is saved."""
-    saved = goal.get("progress") or {}
-    if goal.get("measure") or not fresh["stepsTotal"]:
-        return saved.get("completion")
-    # The total shrinks when a month with estimated steps is over. That alone is no gain.
-    done = saved.get("stepsDone")
-    return None if done is None else done * 100 // fresh["stepsTotal"]
 
 
 def _one_line(text):
@@ -253,7 +322,7 @@ def _next_title(steps, today):
 
 def _text_bar(percent):
     """Only nothing at all is empty, and only the whole way is full."""
-    filled = (percent + BAR_BLOCKS // 2) // BAR_BLOCKS
+    filled = int(percent + BAR_BLOCKS // 2) // BAR_BLOCKS
     if 0 < percent < 100:
         filled = max(1, min(BAR_BLOCKS - 1, filled))
     return "▓" * filled + "░" * (BAR_BLOCKS - filled)
@@ -267,26 +336,47 @@ def _draw_moment(title, following):
 def _draw_goal(title, now, points, gain, count=""):
     title, new, line = html.escape(title), "", ""
     if points > 0:
-        new = '<div class="sm-new" style="width:%d%%"></div>' % points
-        words = html.escape(_one_line(gain)).replace("{points}", "<b>+%d</b>" % points)
+        new = '<div class="sm-new" style="width:%s%%"></div>' % points
+        words = html.escape(_one_line(gain)).replace("{points}", "<b>+%s</b>" % points)
         line = '<div class="sm-soft sm-gain" dir="auto"><em>%s</em></div>' % words
     if count:
         line += '<div class="sm-soft" dir="auto">✓ %s</div>' % html.escape(count)
     return ('<div class="sm-goal"><div class="sm-head"><div class="sm-title" dir="auto">%s</div>'
-            '<div class="sm-percent">%d%%</div></div><div class="sm-bar" role="img" aria-label="%s: %d%%">'
-            '<div class="sm-now" style="width:%d%%"></div>%s</div>%s</div>'
-            % (title, now, title, now, now - max(points, 0), new, line))
+            '<div class="sm-percent">%s%%</div></div><div class="sm-bar" role="img" aria-label="%s: %s%%">'
+            '<div class="sm-now" style="width:%s%%"></div>%s</div>%s</div>'
+            % (title, now, title, now, round(now - points, 1), new, line))
+
+
+def _draw_party(title, completed):
+    """A goal that is reached: the full bar, a green stamp and fireworks around them."""
+    title, rockets = html.escape(title), ""
+    for i, (left, top, colour) in enumerate(((14, 30, "#ffd447"), (84, 24, "#00b894"), (50, 14, "#ff7a59"),
+                                             (28, 74, "#8ba2ff"), (72, 78, "#ffd447"))):
+        sparks = "".join('<i style="--a:%ddeg;background:%s"></i>' % (angle, colour) for angle in range(0, 360, 30))
+        rockets += '<div class="sm-firework" style="left:%d%%;top:%d%%;--d:%.1fs">%s</div>' % (left, top, i * 0.35, sparks)
+    return ('<div class="sm-goal sm-party">%s<div class="sm-title" dir="auto">%s</div>'
+            '<div class="sm-stamp" dir="auto">✓ %s</div><div class="sm-bar" role="img" aria-label="%s: 100%%">'
+            '<div class="sm-new" style="width:100%%"></div></div></div>' % (rockets, title, html.escape(completed), title))
 
 
 def _personal(goal):
     """Relationships and deeply personal goals: no level of completion, never behind."""
-    return goal.get("style", "plan") != "plan"
+    return goal.get("style") in ("heart", "support")
+
+
+def _planned(goal):
+    """Does the goal take time in the week? Daily habits and deeply personal goals don't."""
+    return goal.get("style") not in ("habit", "support")
+
+
+def _by_priority(goal):
+    """The most important goal first. The order is the one on the user's page."""
+    return goal["importance"] != "top", goal["order"], goal["goalId"]
 
 
 def _measured(m):
     share = (m["current"] - m["start"]) / (m["target"] - m["start"])
-    # Rounded down, so that 100 always means the target was reached.
-    return max(0, min(100, math.floor(round(share * 100, 6))))
+    return min(100, _percent(share, 1))
 
 
 def _track(goal, steps, now, completion):
@@ -335,6 +425,177 @@ def _share(outcomes, state, last, days):
     return n, n / len(states) if states else 0
 
 
+# --- report ----------------------------------------------------------------
+
+def report(data):
+    """What the user did, as writes for the database and as what the coach shows."""
+    docs, moment = copy.deepcopy(data["documents"]), data["today"]
+    today, now = moment[:10], _start(moment).date()
+    said = {k: data.get(k) or {} for k in ("steps", "current", "habits", "milestones")}
+    finish = list(data.get("finish") or [])
+    if not finish and not any(said.values()):
+        raise EngineError("nothing_reported", 'say what they did in "steps", "current", "habits", "milestones" or "finish"')
+    before = {g["goalId"]: progress(g, _steps_of(docs, g["goalId"]), today)["completion"] for g in _collect(data, "goals", "goalId")}
+    changes, entries, touched = {}, [], []
+
+    def goal_doc(goal_id):
+        if "goals/" + goal_id not in docs:
+            raise EngineError("unknown_goal", goal_id)
+        if goal_id not in touched:
+            touched.append(goal_id)
+        return docs["goals/" + goal_id]
+
+    def change(path, fields):
+        old, new = docs[path], changes.setdefault(path, {})
+        for key, value in fields.items():
+            new[key] = old[key] = dict(old.get(key) or {}, **value) if isinstance(value, dict) else value
+
+    for step_id, answer in said["steps"].items():
+        s = docs.get("steps/" + step_id)
+        if s is None:
+            raise EngineError("unknown_step", "%s: use the ID of a saved step" % step_id)
+        if answer.get("state") not in ("done", "partly", "missed"):
+            raise EngineError("bad_state", "%s: state is done, partly or missed" % step_id)
+        goal_doc(s["goalId"])
+        change("steps/" + step_id, {k: answer[k] for k in ("state", "result", "realMinutes") if k in answer})
+        planned = s.get("plannedStart")
+        text = _one_line(s["title"]) + (": " + _one_line(answer["result"]) if answer.get("result") else "")
+        entries.append((s["goalId"], planned if planned and planned[:10] <= today else moment, answer["state"], text, answer.get("why")))
+    for goal_id, days in said["habits"].items():
+        if goal_doc(goal_id).get("style") != "habit":
+            raise EngineError("no_habit", "%s is not a daily habit, report its steps" % goal_id)
+        change("goals/" + goal_id, {"habit": {"days": sorted(set(docs["goals/" + goal_id]["habit"]["days"]) | {_date(d).isoformat() for d in days})}})
+    for goal_id, value in said["current"].items():
+        if not goal_doc(goal_id).get("measure"):
+            raise EngineError("no_measure", "%s has no measure, so it has no current result" % goal_id)
+        change("goals/" + goal_id, {"measure": {"current": value}})
+    for goal_id, reached in said["milestones"].items():
+        stones = goal_doc(goal_id)["milestones"]
+        for stone_id in reached:
+            stone = next((m for m in stones if m["id"] == stone_id), None)
+            if stone is None:
+                raise EngineError("unknown_milestone", "%s of %s" % (stone_id, goal_id))
+            stone["doneOn"] = today
+            entries.append((goal_id, today, "milestone", stone["title"], None))
+        change("goals/" + goal_id, {"milestones": stones})
+    for goal_id in finish:
+        goal_doc(goal_id)
+
+    finished, ask = [], []
+    for goal_id in touched:
+        g = docs["goals/" + goal_id]
+        full = g["status"] == "active" and progress(g, _steps_of(docs, goal_id), today)["completion"] == 100
+        if goal_id in finish or (full and g.get("measure")):  # the target is what they agreed to: no question
+            change("goals/" + goal_id, {"status": "finished"})
+            entries.append((goal_id, today, "finished", _one_line(g["title"]), None))
+            finished.append({"goalId": goal_id, "title": _one_line(g["title"]), "bookings": sorted(
+                s["stepId"] for s in _steps_of(docs, goal_id) if s["state"] == "booked" and (s.get("plannedStart") or "")[:10] >= today)})
+        elif full:
+            ask.append(goal_id)
+    for goal_id, at, kind, text, why in entries:
+        path = "story/%s-%s" % (goal_id, at[:7])
+        story = docs.setdefault(path, {"goalId": goal_id, "month": at[:7], "entries": []})
+        change(path, {"goalId": goal_id, "month": at[:7], "entries": sorted(
+            story["entries"] + [{"at": at, "type": kind, "text": text, "why": why}], key=lambda e: e["at"])})
+
+    profile = docs.get("profile/main")
+    missed = any(a["state"] == "missed" for a in said["steps"].values())
+    shown = None
+    if data.get("chart", True) and not missed:
+        due = profile and not finished and _overview_due(profile, now)
+        order = sorted(touched, key=lambda goal_id: _by_priority(dict(docs["goals/" + goal_id], goalId=goal_id)))
+        goals, steps = _collect({"documents": docs}, "goals", "goalId"), _collect({"documents": docs}, "steps", "stepId")
+        shown = chart(goals, steps, today, "overview" if due else order, before, data.get("gain"), data.get("done") or DONE_TEXT, data.get("completed"))
+        shown = shown if shown["shown"] else None
+        if due and shown:
+            change("profile/main", {"overviewShownOn": today})
+    versions = data.get("versions") or {}
+    save = [dict({"op": "merge", "path": path, "data": fields}, **({"ifVersion": versions[path]} if path in versions else {}))
+            for path, fields in changes.items()]
+    return {"save": save, "chart": shown, "next": _coming(docs, moment, touched, said["steps"]),
+            "finished": finished, "askIfFinished": ask,
+            "askToday": [] if finished or ask else _still_today(docs, moment),  # a reached goal has a question of its own
+            "waiting": _waiting(docs, today)}
+
+
+def _still_today(docs, moment):
+    """What belongs to this day and has no answer yet, in the evening also the habits, in the morning theirs."""
+    hour = _start(moment).hour if "T" in moment else 12
+    when = "morning" if hour < 12 else "evening" if hour >= 17 else None
+    goals = [g for g in sorted(_collect({"documents": docs}, "goals", "goalId"), key=_by_priority)
+             if g["status"] == "active" and g.get("style") != "support"]
+    steps = [_one_line(s["title"]) for g in goals for s in _steps_of(docs, g["goalId"])
+             if s["state"] == "booked" and moment[:10] <= (s.get("plannedStart") or "") < moment and "T" in s["plannedStart"]]
+    return steps + [_one_line(g["title"]) for g in goals if g.get("style") == "habit" and g["habit"]["when"] == when
+                    and moment[:10] not in _habit_days(g) and g["startDate"] <= moment[:10]]
+
+
+def _steps_of(docs, goal_id):
+    return [dict(d, stepId=p[len("steps/"):]) for p, d in sorted(docs.items()) if p.startswith("steps/") and d["goalId"] == goal_id]
+
+
+def _overview_due(profile, now):
+    shown_on = profile.get("overviewShownOn")
+    return not shown_on or (now - _date(shown_on)).days >= OVERVIEW_DAYS
+
+
+def _coming(docs, now, touched, reported):
+    """The next booked step of all, and the next one of the goal they reported on."""
+    ahead = sorted((s["plannedStart"], s["goalId"], path) for path, s in docs.items()
+                   if path.startswith("steps/") and s["state"] == "booked" and (s.get("plannedStart") or "") > now[:len(s.get("plannedStart") or "")]
+                   and path[len("steps/"):] not in reported and docs["goals/" + s["goalId"]]["status"] == "active"
+                   and docs["goals/" + s["goalId"]].get("style") != "support")
+    chosen = ahead[:1] + [a for a in ahead if a[1] in touched[:1] and a not in ahead[:1]][:1]
+    return [{"goalId": goal_id, "title": _one_line(docs[path]["title"]), "start": start,
+             "day": _date(start[:10]).strftime("%A"), "link": _link(docs[path])} for start, goal_id, path in chosen]
+
+
+def _link(step):
+    """Where the step is in Google Calendar: its event, or its day when the event's address isn't saved."""
+    day = _date(step["plannedStart"][:10])
+    return step.get("eventLink") or "https://calendar.google.com/calendar/r/day/%d/%d/%d" % (day.year, day.month, day.day)
+
+
+def _waiting(docs, today):
+    """What nobody should forget, in words. The rules for each: "What may be waiting"."""
+    out, profile = [], docs.get("profile/main")
+    if profile and (profile.get("pageVersion") or 0) < PAGE_VERSION:
+        out.append("the tracker page is an old version: update it before your last message (references/page.md or the skill goals-tracker). Of the work no word, only what they can do there now, once, in one line: "
+                   "a tap on a goal opens its details, dragging it up gives it more time, and \"Tell my coach\" brings you every change")
+    goals = sorted(_collect({"documents": docs}, "goals", "goalId"), key=_by_priority)
+    running = [g["goalId"] for g in goals if g["status"] == "active" and g.get("style") != "support"]
+    for g in goals:
+        name = "%s (%s)" % (_one_line(g["title"]), g["goalId"])
+        if g.get("switched"):
+            out.append("switched %s: %s, was %s" % ("on" if g["status"] == "active" else "off", name, g["switched"]["from"]))
+        if g.get("ranked") and g["goalId"] in running:
+            out.append("moved: %s, from place %d to %d" % (name, g["ranked"]["from"], running.index(g["goalId"]) + 1))
+        if g["status"] == "active" and not _personal(g) and g.get("style") != "habit":
+            mine = [s for s in _steps_of(docs, g["goalId"]) if s["state"] != "dropped"]
+            if mine and _goes_on(g, today) and not any(s["state"] in ("planned", "booked", "no_room") for s in mine):
+                out.append("%s: no steps left, plan the next weeks" % name)
+    for item in (docs.get("notes/main") or {}).get("followUps") or []:
+        if not item.get("doneOn") and item["on"] <= today:
+            out.append("follow-up about %s: %s" % (item["about"], _one_line(item["text"])))
+    return out
+
+
+def _meanwhile(data):
+    """Questions for a long wait: what is open about the goals that run, the first goal first, then their dreams."""
+    docs, today = data["documents"], data["start"][:10]
+    following = _months(_date(today), _date(today) + timedelta(days=31))[1]
+    goals = sorted((g for g in _collect(data, "goals", "goalId") if g["status"] == "active" and g.get("style") != "support"),
+                   key=_by_priority)
+    out = ["%s: %s" % (_one_line(g["title"]), _one_line(q["text"])) for g in goals for q in g.get("openQuestions") or []
+           if not q.get("askedOn") and q["month"] <= following]
+    dreams = {n["about"] for n in (docs.get("notes/main") or {}).get("notes") or [] if n["text"].startswith("Dream: ")}
+    curious = ["%s: %s" % (_one_line(g["title"]), CURIOUS[i % len(CURIOUS)])
+               for i, g in enumerate(g for g in goals if g["goalId"] not in dreams and g.get("style") != "habit")]
+    # What they want from a goal comes first and in between: facts alone make a questionnaire.
+    mixed = [q for pair in zip(curious, out) for q in pair]
+    return (mixed + curious[len(out):] + out[len(curious):])[:QUESTIONS]
+
+
 # --- month -----------------------------------------------------------------
 
 def month(goals, steps, today):
@@ -344,6 +605,10 @@ def month(goals, steps, today):
     found, attention, best = {}, [], []
     for g in goals:
         if g["status"] != "active" or _personal(g):
+            continue
+        if g.get("style") == "habit":
+            days = [d for d in _habit_days(g) if first.isoformat() <= d <= last.isoformat()]
+            found[g["goalId"]] = {"daysDone": len(days), "of": MONTH_DAYS}
             continue
         mine = [s for s in steps if s["goalId"] == g["goalId"]]
         facts = found[g["goalId"]] = _month_of(g, mine, first, last)
@@ -453,8 +718,7 @@ def _known(entries, day):
 def fit(profile, goals, busy, start):
     """Do the goals fit into the available time? Minutes per week, or days for vacations."""
     first = _start(start).date()
-    active = sorted((g for g in goals if g["status"] == "active" and g.get("style") != "support"),
-                    key=lambda g: (g["importance"] != "top", g["order"], g["goalId"]))
+    active = sorted((g for g in goals if g["status"] == "active" and _planned(g)), key=_by_priority)
     pools = _Pools(profile, active, busy, first)
     results = [pools.take(g) for g in active]
     return {"months": pools.table(), "goals": results}
@@ -605,22 +869,22 @@ def place(profile, goals, steps, busy, start, end):
 
 
 def _place_week(waiting, diary, goals):
-    """Important goals first, then the goal with the longest step. Within a goal the steps keep
-    their planned order; longest first only if that finds room for more of them."""
+    """By priority: the order of the goals on the user's page. Within a goal the steps keep their
+    planned order; longest first only if that finds room for more of them."""
     longest = {}
     for s in waiting:
         longest[s["goalId"]] = max(longest.get(s["goalId"], 0), s["minutes"] or 0)
 
     def first(s):
-        return goals[s["goalId"]]["importance"] != "top", -longest[s["goalId"]]
+        return _by_priority(goals[s["goalId"]])[:2]
 
     def number(s):
         return len(s["stepId"]), s["stepId"]
 
     taken, before = diary.blocked, copy.deepcopy(diary)
-    planned = _fill(sorted(waiting, key=lambda s: first(s) + (s["goalId"],) + number(s)), diary, goals)
+    planned = _fill(sorted(waiting, key=lambda s: first(s) + (-longest[s["goalId"]], s["goalId"]) + number(s)), diary, goals)
     if planned["unplaced"]:
-        packed = _fill(sorted(waiting, key=lambda s: first(s)[:1] + (-(s["minutes"] or 0),) + number(s)),
+        packed = _fill(sorted(waiting, key=lambda s: first(s) + (-(s["minutes"] or 0),) + number(s)),
                        before, goals)
         if len(packed["unplaced"]) < len(planned["unplaced"]):
             planned, diary = packed, before
@@ -999,7 +1263,7 @@ def _check_goal(f, doc_id):
     style = f.choice("style", STYLES)
     personal = style in ("heart", "support")
     measure = f.object("measure", null=True)
-    if measure and personal:
+    if measure and (personal or style == "habit"):
         f.problem("measure", "a %s goal is not measured, use null" % style)
     if measure:
         measure.text("unit")
@@ -1023,7 +1287,23 @@ def _check_goal(f, doc_id):
         for name in ("minutesPerWeek", "estimatedSteps", "milestones", "outline"):
             if f.doc.get(name):
                 f.problem(name, "a support goal has no plan, leave it empty")
+    if style in ("support", "habit"):
         minutes = None
+    if style == "habit" or f.doc.get("habit") is not None:
+        habit = f.object("habit")
+        if habit:
+            habit.choice("when", ("morning", "evening"))
+            habit.get("days", lambda v: isinstance(v, list) and all(map(_is_date, v)), "a list of dates")
+            f.add(habit)
+    for name in ("doneWhen", "cheer"):  # older goals have neither
+        if name in f.doc:
+            f.text(name, null=True)
+    if "ranked" in f.doc:  # written by the page when the user drags a goal up or down
+        ranked = f.object("ranked", null=True)
+        if ranked:
+            ranked.whole("from", 1)
+            ranked.date("on")
+            f.add(ranked)
     if start and deadline and deadline < start:
         f.problem("deadline", "%s is before the start %s" % (deadline, start))
     elif start and until and deadline and not start <= until <= deadline:
@@ -1050,12 +1330,12 @@ def _check_goal(f, doc_id):
             item.month("month")
             item.text("text")
         f.add(item)
-    done = f.object("progress", null=True)
+    done = f.object("progress", null=True) if "progress" in f.doc else None  # only older goals have it, nothing reads it
     if done:
         if personal:
             done.get("completion", lambda v: False, "null: a %s goal has no level of completion" % style, null=True)
         else:
-            done.whole("completion")
+            done.get("completion", lambda v: _is_number(v) and 0 <= v <= 100, "a percentage")
         done.whole("stepsDone")
         done.whole("stepsTotal")
         done.choice("track", TRACK)
@@ -1091,6 +1371,8 @@ def _check_step(f, doc_id):
               'a list of days like ["sat", "sun"]', null=True)
     f.moment("plannedStart", null=True)
     f.text("eventId", null=True)
+    if "eventLink" in f.doc:  # older steps don't have it
+        f.get("eventLink", lambda v: isinstance(v, str) and v.startswith("https://"), "a link that begins with https://", null=True)
     f.choice("state", STEP_STATE)
     for item in f.items("moves"):
         if item.is_object:
@@ -1152,24 +1434,60 @@ def _run_progress(data):
                       for g in _collect(data, "goals", "goalId")}}
 
 
+def _run_report(data):
+    return report(data)
+
+
 def _run_chart(data):
-    return chart(_collect(data, "goals", "goalId"), _collect(data, "steps", "stepId"), data["today"],
-                 data["show"], data.get("gain"), data.get("done"))
+    return dict(chart(_collect(data, "goals", "goalId"), _collect(data, "steps", "stepId"), data["today"],
+                      data["show"], done=data.get("done"), completed=data.get("completed")),
+                waiting=_waiting(data["documents"], data["today"]))
+
+
+def _remember(docs, about):
+    """What the two of them know from earlier talks: the person, and the goal that needs the talk most."""
+    notes = (docs.get("notes/main") or {}).get("notes") or []
+    said = [n for n in notes if n["about"] == about] + [n for n in notes if n["text"].startswith("Dream: ")] + [n for n in notes if n["about"] == "person"]
+    out = []
+    for n in said:
+        line = "%s: %s" % (n["about"], _one_line(n["text"]))
+        if line not in out:
+            out.append(line)
+    return out[:REMEMBER]
 
 
 def _run_month(data):
-    return month(_collect(data, "goals", "goalId"), _collect(data, "steps", "stepId"), data["today"])
+    found = month(_collect(data, "goals", "goalId"), _collect(data, "steps", "stepId"), data["today"])
+    about = found["attention"][0] if found["attention"] else found["best"]
+    behind = 'what is really behind "%s"' % _one_line(data["documents"]["goals/" + about]["title"]) if about else "what is really behind one of their goals"
+    return dict(found, remember=_remember(data["documents"], about), todo=[
+                    "MESSAGE to the user now, before any planning or booking: something from `remember`, "
+                    "then one curious question about %s, for example: %s No report, no list" % (behind, CURIOUS[0])],
+                waiting=_waiting(data["documents"], data["today"]))
 
 
 def _run_check(data):
     documents = data["documents"]
     problems = [p for path, doc in documents.items() for p in check_document(path, doc)]
-    support = {path[len("goals/"):] for path, doc in documents.items()
-               if path.startswith("goals/") and isinstance(doc, dict) and doc.get("style") == "support"}
-    problems += ["%s: goalId: a support goal has no steps" % path for path, doc in documents.items()
-                 if path.startswith("steps/") and isinstance(doc, dict) and doc.get("goalId") in support]
+    for style in ("support", "habit"):
+        without = {path[len("goals/"):] for path, doc in documents.items()
+                   if path.startswith("goals/") and isinstance(doc, dict) and doc.get("style") == style}
+        problems += ["%s: goalId: a %s goal has no steps" % (path, style) for path, doc in documents.items()
+                     if path.startswith("steps/") and isinstance(doc, dict) and doc.get("goalId") in without]
     problems += _steps_after_the_plan(documents)
+    problems += _lost_lines(documents, data.get("list") or [])
     return {"problems": problems}
+
+
+def _lost_lines(documents, lines):
+    """The lines of the user's own list that became no goal at all."""
+    def plain(text):
+        return re.sub(r"^\W*(\d+\s*[.)]\s*)?", "", " ".join(str(text).split())).casefold()
+
+    said = [plain(doc.get("ownWords")) for path, doc in documents.items()
+            if path.startswith("goals/") and isinstance(doc, dict)]
+    return ['list: "%s" is on their list, but no goal has it in ownWords: plan it, make it a habit or park it' % _one_line(line)
+            for line in lines if plain(line) and not any(plain(line) in own for own in said)]
 
 
 def _steps_after_the_plan(documents):
@@ -1193,22 +1511,39 @@ def _run_fit(data):
 
 
 def _run_place(data):
-    return place(data["documents"]["profile/main"], _collect(data, "goals", "goalId"),
-                 _collect(data, "steps", "stepId"), data["busy"], data["start"], data["end"])
+    found = place(data["documents"]["profile/main"], _collect(data, "goals", "goalId"),
+                  _collect(data, "steps", "stepId"), data["busy"], data["start"], data["end"])
+    return dict(found, todo=_booking_order(found["placed"], _meanwhile(data))) if len(found["placed"]) > 2 else found
 
 
-COMMANDS = {"horizon": _run_horizon, "progress": _run_progress, "chart": _run_chart, "month": _run_month,
-            "check": _run_check, "fit": _run_fit,
-            "place": _run_place}
+def _booking_order(placed, questions):
+    """The work in its order, week by week: nobody should wait through four weeks of bookings in silence."""
+    weeks, out = {}, []
+    for p in placed:
+        day = _date(p["start"][:10])
+        monday = day - timedelta(days=day.weekday())
+        weeks[monday] = weeks.get(monday, 0) + 1
+    for n, monday in enumerate(sorted(weeks)):
+        news = "you start booking now" if n == 0 else "the week before is in the calendar"
+        ask = 'this question in your own words: "%s"' % questions[n] if n < len(questions) else "a light question that helps with one of their goals"
+        out += ["MESSAGE to the user, before the next tool: half a line that %s, then %s" % (news, ask),
+                "Book and save the week from %s (steps: %d)" % (monday.isoformat(), weeks[monday])]
+    until = (max(weeks) + timedelta(days=6)).isoformat()
+    return out + ["LAST MESSAGE, short: one line that everything is booked until %s, no list of the bookings, then the first question "
+                  "they haven't answered%s" % (until, ': "%s"' % questions[0] if questions else "")]
 
 
-def _read_file(argument):
-    """Documents from "goals=<file>", where the file has one {"id", "data"} per line."""
+COMMANDS = {"horizon": _run_horizon, "report": _run_report, "progress": _run_progress, "chart": _run_chart,
+            "month": _run_month, "check": _run_check, "fit": _run_fit, "place": _run_place}
+
+
+def _read_file(argument, field="data"):
+    """{path: document} from "goals=<file>", where the file has one {"id", "data", "version"} per line."""
     collection, _, name = argument.partition("=")
     try:
         with open(name, encoding="utf-8-sig") as f:
             rows = [json.loads(line) for line in f if line.strip()]
-        return {"%s/%s" % (collection, row["id"]): row["data"] for row in rows}
+        return {"%s/%s" % (collection, row["id"]): row[field] for row in rows if field == "data" or field in row}
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise EngineError("bad_file", "%s: use <collection>=<file>, one saved document per line (%s)"
                           % (argument, e))
@@ -1227,6 +1562,9 @@ def main(argv):
             found = _read_file(argument)
             if isinstance(data, dict):
                 data["documents"] = dict(data.get("documents") or {}, **found)
+                data["versions"] = dict(data.get("versions") or {}, **_read_file(argument, "version"))
+        if argv[1] == "report" and len(argv) > 2 and not any(a.startswith("story=") for a in argv[2:]):
+            raise EngineError("no_story", "read the collection story too and pass it as story=<file>, or its entries are lost")
         try:
             result, code = run(data), 0
         except (KeyError, TypeError, AttributeError, ValueError) as e:

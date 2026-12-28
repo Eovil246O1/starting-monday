@@ -36,7 +36,9 @@ You need a paid Claude plan, because your goals are kept on a page with saved da
 - **A few questions, one yes.** It asks only what it needs, shows you the plan, and saves and books it after you agree.
 - **A gentle start.** The first weeks are short, easy steps. The plan grows when you keep up with it.
 - **An honest check.** If your goals need more time than you have, it says so and suggests what to extend, shrink or move. You decide.
-- **One tracker.** Every goal has its progress and its story on one page. You also see your progress in the chat: a chart after each step you report, and all goals together about once a week, with a link to the page.
+- **Your order counts.** Drag your goals on the tracker page: the higher one gets time in your week first. Switch one off, and it waits for you. Press "Tell my coach", and the calendar follows.
+- **Small daily things stay small.** "Up by eight" or a diary gets no appointment. The check-in simply asks.
+- **One tracker.** Every goal has its progress and its story on one page. A tap shows its details. You also see your progress in the chat: a chart after each step you report, and all goals together about once a week, with a link to the page.
 
 Check-ins happen when you ask for them. This version doesn't send daily reminders by itself, but the calendar events it books come with a pop-up reminder.
 

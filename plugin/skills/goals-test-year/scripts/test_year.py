@@ -29,6 +29,7 @@ from plan_engine import EngineError
 JUMPS = ("evening", "day", "week", "month", "year")
 FILLED = ("week", "month", "year")
 DONE, PARTLY = 0.75, 0.83  # below the first: done, below the second: partly, the rest: missed
+IDLE_AFTER = 35  # so many days without a step mean that the goal was parked, not that its steps are rare
 SLOWEST, FASTEST = 0.8, 1.1  # how much of the way to the target a goal makes in its time
 COUNTED = 1.5  # a target up to this many times the number of steps counts steps, not euros or kilometres
 WHY = ("too busy", "too tired", "forgot")
@@ -98,7 +99,10 @@ class _Skipped:
         self.profile = self.documents["profile/main"]
         self.goals = {p[len("goals/"):]: d for p, d in self.documents.items() if p.startswith("goals/")}
         self.before = {name: (g["measure"] or {}).get("current") for name, g in self.goals.items()}
-        self.active = {k: g for k, g in self.goals.items() if g["status"] == "active" and g["style"] != "support"}
+        running = {k: g for k, g in self.goals.items() if g["status"] == "active"}
+        self.active = {k: g for k, g in running.items() if plan_engine._planned(g)}
+        self.habits = {k: g for k, g in running.items() if g["style"] == "habit"}
+        self.habit_days = {k: len(g["habit"]["days"]) for k, g in self.habits.items()}
 
     def steps(self, goal=None):
         """{stepId: document}, in the order of the IDs."""
@@ -124,7 +128,14 @@ class _Skipped:
                 s["state"] = self.answer(step_id)
         for name, g in self.active.items():
             self.advance(name, g)
+        for name, g in self.habits.items():
+            done = {day for day in self.days() if g["startDate"] <= day <= g["deadline"] and _chance("%s:%s" % (name, day)) < DONE}
+            g["habit"]["days"] = sorted(set(g["habit"]["days"]) | done)
         self.tell()
+
+    def days(self):
+        """The skipped days, from today to the one before the arrival."""
+        return [_add(self.now, i) for i in range((_day(self.then) - _day(self.now)).days)]
 
     def pattern(self, name):
         """The steps of the goal's last written week: what a usual week looks like."""
@@ -192,13 +203,23 @@ class _Skipped:
 
     # --- goals
 
+    def idle(self, name, g):
+        """The days on which the goal stood still because it was parked, or None if it never moved at all."""
+        happened = [s for s in self.steps(name).values() if s["plannedStart"] and s["state"] in ("done", "partly", "missed", "unanswered")
+                    and g["startDate"] <= s["plannedStart"][:10] < self.then[:10]]
+        if not any(s["state"] in ("done", "partly") for s in happened):
+            return None
+        days = [_day(g["startDate"])] + sorted(_day(s["plannedStart"]) for s in happened) + [_day(self.then)]
+        return sum(gap - 7 for gap in ((b - a).days for a, b in zip(days, days[1:])) if gap > IDLE_AFTER)
+
     def advance(self, name, g):
-        """The result and the milestones come as far as the time that has passed, at the goal's own pace."""
-        if g["style"] != "plan":
+        """The result and the milestones come as far as the time in which the goal really ran, at its own pace."""
+        idle = self.idle(name, g)
+        if g["style"] != "plan" or idle is None:
             return
         pace = SLOWEST + (FASTEST - SLOWEST) * _chance("pace:" + name)
         start, today = _day(g["startDate"]), _day(self.then)
-        share = pace * (today - start).days / max(1, (_day(g["deadline"]) - start).days)
+        share = pace * ((today - start).days - idle) / max(1, (_day(g["deadline"]) - start).days)
         m = g["measure"]
         if m and share > 0:
             way = m["target"] - m["start"]
@@ -212,7 +233,7 @@ class _Skipped:
             m["current"] = (max if way > 0 else min)(m["current"], reached)
         late = max(0, round((1 - pace) * 100))
         for stone in g["milestones"]:
-            day = max(_add(stone["due"], late), self.now[:10])
+            day = max(_add(stone["due"], late + idle), self.now[:10])
             if not stone["doneOn"] and day < self.then[:10]:
                 stone["doneOn"] = day
 
@@ -254,7 +275,9 @@ class _Skipped:
                                milestones=[m["title"] for owner, m in self.stones() if owner == name],
                                track=g["progress"]["track"], completion=g["progress"]["completion"])
         waiting = [k for k, s in self.steps().items() if s["state"] == "booked" and (s["plannedStart"] or "9") < self.then]
-        return {"from": self.now, "goals": goals, "notAnswered": waiting}
+        return {"from": self.now, "goals": goals, "notAnswered": waiting,
+                "habits": {k: {"days": len(g["habit"]["days"]) - self.habit_days[k], "of": len(self.days())} for k, g in self.habits.items()},
+                "reached": [k for k, g in self.active.items() if g["measure"] and g["progress"]["completion"] == 100]}
 
 
 # --- command line ----------------------------------------------------------------
