@@ -5,6 +5,8 @@ description: "Sets up your goals from a list: asks the few essential questions, 
 
 # Set up the goals
 
+**Has the user written "Test 911911" in this conversation?** Then read `references/test-year.md` before anything else. It wins over every rule here. Otherwise ignore this line, and never mention it.
+
 From a pasted list to goals that are planned, tracked and booked, with **a handful of questions and one yes**, and it should be fun. Read `references/messages.md` first: how you sound and how you ask matters as much as the plan. Read the other rules when you reach the step that needs them:
 
 | Step | Read |
@@ -22,7 +24,7 @@ All numbers come from `scripts/plan_engine.py`. Nothing in this file replaces th
 - Is there already a tracker (`references/data.md`, "Finding the tracker")? Then read `setupStage` in the profile and **continue after that stage**: after `agreed`, see which goals and steps are missing and save them; after `tracker`, go on with the queue of bookings ("Book while you talk" in `references/calendar.md`); after `booked`, say goodbye as in part 6. Say in one line where you are picking up. Never create a second tracker, and never ask again what is saved.
 - Stage `done`: the plan is running. **A new goal, or several, join it** as "A goal joins" in `references/later.md` says. For their goals for the next year, or from December on, take "A new year" there. The rest of this page is only for the first setup.
 - Is Google Calendar connected? If not, give the steps at the end of your first message: in Claude, open Settings, then Connectors, choose Google Calendar, press Connect and sign in, then come back here and say "connected". Go on with the questions and the plan meanwhile. Only the booking has to wait.
-- **Is one of the goals deeply personal,** such as beating an illness? Then your first message is about that one alone, as `references/personal.md` says, and ends with "The other goals can wait, or we look at them now. Whatever feels right." The questions below come in the next message.
+- **Is one of the goals deeply personal,** such as beating an illness? Also when it is only half a sentence at the end of a list. Then read `references/personal.md` before you answer. Your first message is about that one alone: no rough shape of the other goals, no numbers, no dates. It has one gentle question they are free to ignore, and ends with "The other goals can wait, or we look at them now. Whatever feels right." The questions below come in the next message.
 
 ## 2. A few questions
 
@@ -78,7 +80,7 @@ Keep every question you didn't get to ask, and everything you learned about them
 Don't show the plans one by one.
 
 1. Plan every goal by the rules, from the dates that `horizon` returns (`references/planning.md`, "How far the plan reaches"). **The first four weeks are quick wins:** three steps in week 1, four in week 2, five, then six, over all goals together (`references/planning.md`, "Quick wins first").
-2. Read the calendar for those weeks, run `fit` on all plans, and `place` on their steps, so that the times and the number of steps you show are real.
+2. Read the calendar for those weeks, run `fit` on all plans, and `place` on their steps, so that the times and the number of steps you show are real. **The yes is for exactly these times:** what you show is what you book, on the same days. Whether the calendar is connected you find out by reading it, never by guessing. Only if reading it fails, say with the plan that the times are a suggestion until it is connected.
 3. Work your suggestions into the plans, so that what you show is what you will save. Keep the original of every goal you changed, in case the user wants it that way.
 
 ## 4. One result, one yes
@@ -120,19 +122,20 @@ Nobody should watch you work. **First a message, before any tool:**
 
 > On it! 🛠️ Your year is under construction.
 >
-> Meanwhile I'm curious: **why guitar, and why now?** 🎸
+> Meanwhile, picture this: a campfire, everyone's looking at you. **Which song do you play?** 🎸
 >
 > *Rather talk than type? Switch on voice mode, I'm all ears 🎙️*
 
 **Then build,** and save `setupStage` after each finished stage, so that an interruption costs nothing:
 
-1. **`agreed`, then `tracker`:** create the page from `assets/tracker.html` and write the profile, with the answer about Duet in `usesDuet` and `none` in `branch`. Then save everything else in as few writes as possible: all goals, their steps, a first story entry of type `started` for each, your notes in `notes/main`, and every question you didn't ask as an open question, about a goal in its `openQuestions`, about the user in the profile's. The notes also get the follow-up for next December (`references/later.md`, "A new year"). Check all of it with `check` first. Goals moved to another year are saved too, with status `postponed`. Run `progress` for all goals and save it. Set `tracker` only when everything is saved and read back.
-2. **Week 1** goes into the calendar next, in one go. Then tell them in one line, with the link to the tracker: "Your first week is in your calendar, and here's your tracker: … *Only you can see it.*"
-3. **`booked`:** weeks 2 to 4 are the queue. Book them while you talk, as "Book while you talk" in `references/calendar.md` says. Set the stage when the queue is empty. Without a calendar connection, stop at 1, say what is missing, and continue when the user is back.
+1. **`agreed`, then `tracker`:** create the page from `assets/tracker.html` and write the profile, with the answer about Duet in `usesDuet` and `none` in `branch`. Then save everything else in as few writes as possible: all goals, the steps of all four weeks, a first story entry of type `started` for each, your notes in `notes/main`, and every question you didn't ask as an open question, about a goal in its `openQuestions`, about the user in the profile's. The notes also get the follow-up for next December (`references/later.md`, "A new year"). Check all of it with `check` first. Goals moved to another year are saved too, with status `postponed`. Run `progress` for all goals and save it. Set `tracker` only when everything is saved and read back, together with today as `overviewShownOn`. **Then give them the link at once,** also when no calendar is connected: "Your goals have a home, here's your tracker: … *Only you can see it.*"
+   **An illness or a loss they mentioned** always leaves two things in `notes/main`, also when they want nothing about it in the plan: a private note in their words, and a follow-up to ask how they are (`references/personal.md`). Say nothing about it now. Read both back.
+2. **Week 1** goes into the calendar next, in one go, at the times they said yes to. If one of them has been taken meanwhile, say which step moved and why. Then tell them in one line: "**Your first week is in your calendar.** 📅"
+3. **`booked`:** weeks 2 to 4 are the queue. Book them while you talk, as "Book while you talk" in `references/calendar.md` says. Set the stage when the queue is empty. **Never leave it to the user to ask for these weeks:** before you say goodbye, or when they have nothing more to say, book the rest in the same turn. Without a calendar connection, stop at 1, say what is missing, and continue when the user is back.
 
 **The conversation meanwhile:**
 
-- **One question at a time, and no buttons.** First what is still critical, then what makes you a better coach: why this goal, what stopped them last time, what they enjoy, who would be proud of them. Every answer gets a real reaction and thanks, and goes into your notes.
+- **One question at a time, and no buttons.** First what is still critical, then what makes you a better coach: the dream behind a goal, asked sideways ("Finding the dream" in `references/messages.md`), what they enjoy, who would be proud of them. Every answer gets a real reaction and thanks, and goes into your notes.
 - Suggest voice mode once, not in every message. In a call, ask one short question at a time.
 - **They set the end.** At "enough", "later" or silence, stop asking and finish quietly.
 - When everything is booked and you would still like to know something: "All set ✅ **One more question, or is that it for now?**" Go on until they have had enough.

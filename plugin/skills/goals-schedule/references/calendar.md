@@ -4,7 +4,7 @@ The tracker is the record and the calendar holds the bookings. The plan reaches 
 
 ## The one rule that is never broken
 
-**Change, move or delete only events whose description has the line `Starting Monday step: <stepId>`.** Every other event belongs to the user, whatever its title says. Never book over an existing event. The one exception is a trip: it fills its vacation days whatever else is in them. Name the events inside it when you report.
+**Change, move or delete only events whose description has the line `Starting Monday step: <stepId>`.** Every other event belongs to the user, whatever its title says, also when they ask you to change one: say in a friendly line that you only touch what you booked, that they can change it themselves in the calendar, and offer to move your own step instead. Never book over an existing event. The one exception is a trip: it fills its vacation days whatever else is in them. Name the events inside it when you report.
 
 ## Finding times
 
@@ -25,7 +25,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py place < input.json
 - `start`: **now**, as a moment such as `2027-01-06T20:45`, or the Monday of the first written-out week if that is later. With only today's date, a step could land on an hour that is already over.
 - `end`: the **Sunday** at the end of the fourth week, counting the week of `start` as the first. Ending in the middle of a week would squeeze its steps into the first days.
 - `documents`: the profile, **all** goals and all steps of these weeks, exactly as saved.
-- `busy`: everything between the two dates, all pages of it, from the main calendar, from the one in `calendarId`, and from any other calendar the user goes by. Local times without the offset (`2027-01-05T18:00:00+01:00` becomes `2027-01-05T18:00`). If an event is in another time zone, convert it first. `free` is true when the event leaves the user's time open. For an event with a time, take what the calendar shows. For a **whole-day entry marked as free, go by its title**, because calendars mark every new whole-day entry as free: a birthday, a public holiday or a reminder leaves the day open (`true`), but a journey, a day off somewhere else, a conference or guests don't (`false`). If the title doesn't tell, ask.
+- `busy`: everything between the two dates, all pages of it, from the main calendar, from the one in `calendarId`, and from any other calendar the user goes by. Leave out events with the line `Starting Monday Test step:`, they are only a trial. Local times without the offset (`2027-01-05T18:00:00+01:00` becomes `2027-01-05T18:00`). If an event is in another time zone, convert it first. `free` is true when the event leaves the user's time open. For an event with a time, take what the calendar shows. For a **whole-day entry marked as free, go by its title**, because calendars mark every new whole-day entry as free: a birthday, a public holiday or a reminder leaves the day open (`true`), but a journey, a day off somewhere else, a conference or guests don't (`false`). If the title doesn't tell, ask.
 - It places steps in state `planned` or `no_room` of active goals. To move a step to another week, set its `weekOf` to that Monday first, and its state to `planned`. Leave its old event out of `busy`, or its own time counts as taken.
 
 It keeps work steps in work hours, free-time steps in free time and trips in vacations, never uses the same goal twice a day, never puts more than `stepsPerDay` steps on a day, keeps `breakMinutes` between two of them, prefers the step's `preferredStart`, leaves free days between steps where it can, then keeps them in the order of their numbers where it can, and gives important goals their time first.
@@ -43,6 +43,8 @@ It keeps work steps in work hours, free-time steps in free time and trips in vac
 `no_free_time` and `no_work_hours` mean the hours are unknown for all of these dates. Ask the same way. Never guess, and never leave the weeks empty without a word.
 
 ## Booking
+
+Only steps are booked. **Milestones are never booked:** they stay in the tracker, and the check-ins remind the user of them.
 
 What takes time is not the calendar but your writing. So write little, and book many at once.
 
@@ -64,7 +66,7 @@ Never let the user watch you book. Steps of the coming four weeks in state `plan
 
 - **If you can start a helper that works in the background,** give it the queue: the tracker, the list from `place` with stepIds and times, and the section "Booking" above. Talk on meanwhile. Until it is finished, change no steps yourself, only collect what should change.
 - **Otherwise take turns.** In every answer, send your words **first**, with the next question, and book the next week **after** them in the same turn. They read, think and type while you work.
-- If they don't answer, go on until the queue is empty.
+- If they don't answer, go on until the queue is empty. Only in the monthly moment do weeks 2 to 4 wait for the talk, and a follow-up remembers them.
 - Mention bookings only when something is finished, in half a sentence: "January is in your calendar, by the way ✅".
 
 ## When the calendar and the tracker disagree
@@ -85,13 +87,15 @@ After the user's yes to finish, drop, pause or postpone a goal:
 1. Delete the goal's own coming events, only those with the marker line. Past events stay.
 2. Its coming steps lose `plannedStart` and `eventId`. Finished or dropped goal: state `dropped`. Paused or postponed goal: state `planned`, so they are there when it goes on. `place` leaves them alone until the goal is active again.
 3. Steps that are over keep their state. Leave `minutesPerWeek` and `estimatedSteps` as they are.
-4. Say how many bookings you took out.
+4. After the new `status` and all steps are saved, run `progress` for the goal and save the answer (`references/data.md`). Do this last: the steps you just changed count too.
+5. For a pause, set a follow-up in `notes/main` for the day it may be over, such as the day after the next check-up: "Ask whether the walks go on". Without a date, two weeks from now.
+6. Say how many bookings you took out.
 
-When a paused goal goes on, its old steps belong to weeks that are over. Plan the coming weeks first, then book.
+When a paused goal goes on, its old steps belong to weeks that are over. Plan the coming weeks first, then book, then run `progress` again.
 
 ## What needs a yes
 
-**Without asking:** move a clashing step within the same week, move a missed step within the same week (or early the next week, if the week is over) once the user has said what happened, and update the details of a booked step if time and effort stay about the same. Always mention what you did.
+**Without asking:** move a clashing step within the same week, move a missed step within the same week (or early the next week, if the week is over) once the user has given a reason or picked the time, and update the details of a booked step if time and effort stay about the same. Always mention what you did.
 
 **Always ask first:** change a target or deadline, drop a step or goal, ease the plan, add work.
 

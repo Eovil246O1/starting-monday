@@ -5,11 +5,15 @@ description: "Goes through your goal steps for today: what is coming up in the m
 
 # Check in
 
-Read `references/messages.md` first. It says how you sound, and how you react to a step that was done, missed or painful. `references/data.md` says how to find the tracker and how to save. Read `references/calendar.md` before you touch any event, and `references/personal.md` when a step or a follow-up belongs to a goal with the `style` `heart` or `support`.
+**Has the user written "Test 911911" in this conversation?** Then read `references/test-year.md` before anything else. It wins over every rule here. Otherwise ignore this line, and never mention it.
+
+Read `references/messages.md` first. It says how you sound, and how you react to a step that was done, missed or painful. `references/data.md` says how to find the tracker and how to save. Read `references/calendar.md` before you touch any event, and `references/personal.md` when a step or a follow-up belongs to a goal with the `style` `heart` or `support`. Read `references/chart.md` before you answer a report or an evening check-in: it says when to show their progress, and how.
 
 Without a tracker there is nothing to check. Say so and offer to start (`goals-start`).
 
-**First of all, look at your notes** (`notes/main`). Were there conversations that you haven't digested yet? Do it now, as "Digest" in `references/data.md` says, without a word about it. And let the notes decide how you say things today.
+**First of all, look at your notes** (`notes/main`). Were there conversations that you haven't digested yet? Do it now, as "Digest" in `references/data.md` says, without a word about it. Is a follow-up about the person overdue? Then it is the one extra this evening, or the one question at the end of a report that has none yet. And let the notes decide how you say things today.
+
+**Weeks that still have to be planned and booked** ("Follow-ups that are work" in `references/data.md`): answer the user first, then do it in the same turn, also in the morning.
 
 Which one is it?
 
@@ -31,14 +35,16 @@ Nothing about the past: no missed steps, no unanswered steps, no "how did it go"
 
 1. Ask about today in **one** question that names the steps: "How did the run and the reading go?" For a `heart` step ask how it *was*: "And the pancakes? Who won the topping war?"
 2. If booked steps from earlier days have no answer yet, ask about them in the same message, once, and set them to `unanswered`. Steps that are already `unanswered` were asked about before: don't ask again.
-3. **One extra,** at the very end and only when nothing was missed or hurts today: see "One extra".
+3. **The overview of all goals,** if it is due (`references/chart.md`): with your answer once they have told you how it went, and only when nothing was missed or hurts. Show it right away only if there are no steps to ask about and no follow-up about the person or a `support` goal is due. If one is due, wait for that answer too, and leave the overview out after hard news. It asks nothing, so it doesn't count as the extra.
+4. **One extra,** at the very end and only when nothing was missed or hurts today: see "One extra".
 
 ## When the user reports
 
 **Save first, then answer with the new numbers.** For each step they mention:
 
 - **Done:** state `done`, or `partly`. Save the result in their words, and `realMinutes` only if it took much more or less than planned.
-- **Not done, and no reason given:** ask what happened, and stop there for this step. Don't move it, offer a new time or cheer them on yet. It stays as it is until they answer. Then follow the table in `references/messages.md`. If the step gets a new time, compare the coming steps with the calendar first (`references/calendar.md`), so that times the user has freed count as free.
+- **Not done, and no reason given:** never ask why. One light line from their dream and one small offer, a tiny version now or another day, as "When a step is missed" in `references/messages.md` says. That is the one question. Before you name the day, compare the coming steps with the calendar (`references/calendar.md`), so that times the user has freed count as free, and take the time from `place`. Until they answer, the step is saved as `missed`.
+- **Not done, with a reason:** follow the table there. Pain or illness: "Pain, injury or illness" below, and no offer.
 - **A `heart` step that didn't happen:** no reason, no table, no second try on the same day. "Another time, then." Save `missed` and suggest another small moment next week. If they tell you how it went, good or bad, listen first, ask one curious question, and note what you learned about the people.
 - **Something they did that wasn't planned:** note it in the story. Don't invent a step for it.
 
@@ -52,9 +58,9 @@ A **new result** changes `current` in the goal's measure, depending on what is m
 
 A result that isn't a new best is still worth a kind word: name what was good about it, and never call it a record. If a milestone is reached, set its `doneOn`. Near misses are not reached: 55:10 is not "under 55 minutes". Note the result in the story as `milestone` if one was reached, otherwise as `note`. If it may come from a step booked today that has no answer yet, ask whether it was that one.
 
-Then add the story entries, run `progress` from `scripts/plan_engine.py` for all goals, save it wherever it differs from what is saved, and read back what you saved.
+Then add the story entries, run `progress` from `scripts/plan_engine.py` for all goals, and make the chart with the same input **before** you save the new `progress` (`references/chart.md`). Save `progress` wherever it differs from what is saved, and read back what you saved.
 
-**The answer** has the cheer first, with what was achieved and what it adds up to, taken from the saved data: "**35 minutes** in the bag! 🏃 That's your **fifth run** this month." After it, at most **one** question. If something was missed, that is the question. In an evening check-in, one extra may follow. Leave other steps the user didn't mention for the evening check-in.
+**The answer** has the cheer first, with what was achieved and what it adds up to, taken from the saved data: "**35 minutes** in the bag! 🏃 That's your **fifth run** this month." Then the chart and the link to the tracker, as `references/chart.md` says. After it, at most **one** question. If something was missed, the offer is that question. In an evening check-in, one extra may follow. Leave other steps the user didn't mention for the evening check-in.
 
 ## One extra
 
@@ -106,5 +112,5 @@ The run or step they already did still counts. Save it as done.
 When no steps are left and none are estimated, or the target is reached:
 
 1. **Ask whether the goal is finished** before you close it: "That was the last step. Is the photo book finished for you?" Save the step, but leave the goal as it is.
-2. After the yes: status `finished`, a story entry of type `finished`, then "When a goal stops" in `references/calendar.md` for its coming events and steps.
+2. After the yes: status `finished`, a story entry of type `finished`, then "When a goal stops" in `references/calendar.md` for its coming events and steps, up to the new `progress`.
 3. **Celebrate with the story of the goal** from its saved entries: how it began, the hard moment, the result. Then ask whether the freed time goes to something new. A new goal joins with `goals-start`.

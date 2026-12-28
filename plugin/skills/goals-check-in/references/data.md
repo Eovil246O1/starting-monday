@@ -4,9 +4,9 @@ The tracker page is the only record. The calendar holds bookings, nothing more. 
 
 ## Finding the tracker
 
-It is a private artifact titled `Starting Monday`, in every language. List the user's own artifacts and look for exactly this title. It is the tracker if it has saved data with a `profile/main`. There is **one tracker for all years:** goals go on until they are reached, so a new year or a new goal never gets a page of its own.
+It is a private artifact titled `Starting Monday`, in every language. **Call the tool that lists artifacts without any arguments:** its search and filters can hide the user's own pages. Look for exactly this title in the whole list. It is the tracker if it has saved data with a `profile/main`. There is **one tracker for all years:** goals go on until they are reached, so a new year or a new goal never gets a page of its own.
 
-- **None:** there is no tracker yet. Offer to start; don't create one unasked.
+- **None:** list once more, without arguments, before you believe it. An event in the calendar with the line `Starting Monday step:` means that there is one. Only then: there is no tracker yet. Offer to start; don't create one unasked.
 - **One:** use it.
 - **Two or more:** ask which one is right. Never merge them or delete one.
 
@@ -20,7 +20,9 @@ Every document below has all of its fields, even when the value is `null` or emp
 |---|---|
 | `schemaVersion` | `1` |
 | `pageVersion` | version of the published page, or `null` |
-| `timeZone`, `language` | `"Europe/Prague"`, `"en"`. Take the time zone from the user's calendar or device; otherwise assume it from what they wrote and say so. |
+| `timeZone`, `language` | `"Europe/Prague"`, `"en"`. Take the time zone from the user's calendar or device; otherwise assume it from what they wrote and say so. `language` is the code of the language they write in. |
+| `pageTexts` | the page's own words in that language, or `null` for English. They are written together with the page (the `goals-tracker` skill). |
+| `overviewShownOn` | the day you last showed all goals together in the chat, or `null`. Setup writes the day of setup. Older trackers don't have it, which counts as `null`. |
 | `workHours`, `freeTime` | lists of `{"day": "mon", "start": "18:00", "end": "20:00"}`, or `{"date": "2027-01-07", "start": ..., "end": ...}` for irregular hours. `end` may be `"24:00"`. Hours past midnight are two entries: until `24:00`, and from `00:00` on the next day. |
 | `workGoalMinutesPerWeek` | minutes of work time the user agreed to spend on goals, or `null` |
 | `daysOff` | days or dates without work: `["sat", "sun", "2027-05-01"]` |
@@ -55,6 +57,8 @@ Then:
 | up at 06:30, work 09:00 to 17:00, bed at 22:30, weekends off | Monday to Thursday 18:00 to 20:00, Saturday and Sunday 10:00 to 12:00 |
 | up at 09:00, work 13:00 to 21:30, bed at 00:30, weekends off | Monday to Friday 10:00 to 12:00, Saturday and Sunday 11:00 to 13:00 |
 
+**Only for a while:** treatment for five weeks, an exam month, a visit. Ask until when, unless they said it. Change the hours, write the old ones into a note with the last day ("Until 10 March: weekdays from 15:00. Before that 11:00 to 13:00"), and set a follow-up for the day after: "Ask whether the old hours are back". Move only the steps up to the last day. If they don't know the end, set the follow-up for four weeks from now.
+
 The timetable is theirs, the gaps are your pick: **say which times you picked** and that the user can change them. The calendar takes care of single evenings that are already full.
 
 **Message times.** The morning message comes 30 minutes after `wakeTime`. The evening message comes 2 hours before `sleepTime`, but never later than `21:00`.
@@ -74,10 +78,10 @@ If the user sleeps during the day or their hours change, the rule doesn't fit. A
 
 | Field | Value |
 |---|---|
-| `title`, `ownWords` | a clear title, and exactly what the user wrote |
+| `title`, `ownWords` | a clear title in the user's language, and exactly what the user wrote |
 | `kind` | when it happens: `work`, `free`, `vacation` |
 | `style` | `plan` for most goals. `heart` for relationships and feelings: small steps, no numbers. `support` for deeply personal ones such as an illness: no steps, no plan, nothing counted. |
-| `measure` | `null` (always for `heart` and `support`), or `{"unit": "books", "format": "number", "start": 0, "current": 2, "target": 12}`. Times use `"format": "duration"` and seconds: 50 minutes is `3000`. |
+| `measure` | `null` (always for `heart` and `support`), or `{"unit": "books", "format": "number", "start": 0, "current": 2, "target": 12}`. The page shows `unit`, so write it in the user's language. Times use `"format": "duration"` and seconds: 50 minutes is `3000`. |
 | `startDate`, `deadline` | dates. The deadline is the day on which the goal should be reached, this year or later. |
 | `plannedUntil` | the date up to which it is planned month by month: the end of a year, or the `deadline` if that comes first |
 | `importance` | `top` for the two or three the user said matter most, otherwise `normal` |
@@ -108,7 +112,7 @@ If the user sleeps during the day or their hours change, the rule doesn't fit. A
 | `plannedStart` | booked moment, a date for whole days, or `null` |
 | `eventId` | calendar event, or `null` |
 | `state` | see below |
-| `moves` | list of `{"from", "to", "on", "why"}` |
+| `moves` | list of `{"from", "to", "on", "why"}`. `from` and `to` are the old and the new `plannedStart`. `on` is the date of the change, such as `2027-01-06`, without a time. |
 | `result` | what came out of it, in words, or `null` |
 | `realMinutes` | minutes it really took, if the user says it took much more or less; otherwise `null` |
 
@@ -125,20 +129,24 @@ Your own notes about the user, and your own to-do list. They make you a better c
 | Field | Value |
 |---|---|
 | `schemaVersion` | `1` |
-| `notes` | list of `{"about", "text", "confidence", "on"}`. `about` is `routine`, `person` or a goal's ID. Everything about an illness or a loss goes under the ID of that `support` goal, fears included. `confidence` is `sure`, `likely` or `doubtful`. `on` is the date. |
+| `notes` | list of `{"about", "text", "confidence", "on"}`. `about` is `routine`, `person` or a goal's ID. Everything about an illness or a loss goes under the ID of that `support` goal, fears included, or under `person` if they want no goal for it. `confidence` is `sure`, `likely` or `doubtful`. `on` is the date. |
 | `followUps` | what **you** want to do or ask: list of `{"on", "about", "text", "doneOn"}`. `on` is the first day it makes sense. |
 | `digestedOn` | the moment you last compared the notes with the goals, or `null` |
 
 - **Write down** what helps: how their days go, what they enjoy and hate, what makes them laugh, who matters to them, why a goal matters, what stopped them before. In your own short words, and only what they told you or clearly showed.
+- **The dream** behind a goal is a note about that goal that begins with `Dream: `: "Dream: Wonderwall at a campfire, to embarrass the daughter". One for each goal; a better one replaces it.
 - **How sure are you?** A straight answer is `sure`, something between the lines `likely`, a joke, a contradiction or an answer that doesn't fit the rest `doubtful`. When you learn better, correct the note instead of adding a second one.
 - **`doubtful` comes back:** find it out in the next conversation, sideways ("Is 18:00 before or after your dinner?"), never with the same question again.
 - **Digest.** After a longer conversation, and at the start of the next one when notes are newer than `digestedOn`: go through the new notes and compare them with every goal. Do the times, the target, the next steps and the tone still suit this person? Change details of steps that aren't booked yet right away, if time and effort stay about the same. Everything bigger becomes a `followUp` with its reason ("Suggest: run at lunch, evenings belong to the kids"), and the next check-in offers the best one and waits for a yes. Then set `digestedOn`.
+- **A date that matters gets a follow-up at once:** a check-up, a result, an operation, the end of a pause, a day they are afraid of. `on` is the day after it, or the day itself when the question is whether to go on. "Until the check in three weeks" is such a date too: work it out.
+- **Follow-ups about the person don't wait for the evening.** When one is due or overdue (`about` is `person` or a `support` goal), any conversation except a morning check-in may bring it up: what they came for first, then one warm question, "And how were the last weeks for you?" Only one at a time, and not when your message already has a question. If they have told you the answer on their own, don't ask. Then set `doneOn`.
+- **Follow-ups that are work, not a question:** "Plan and book the weeks from 8 February" (`about` is `routine`) is left over from a talk that stopped halfway. Any conversation, a morning check-in too, first answers what they came for and then does this work in the same turn, as "The next weeks" in `goal-plan` says, without a new talk. Weeks that are over are left out. Say it in half a sentence at the end: "February is in your calendar, by the way ✅". Then set `doneOn`. It is never asked, and it doesn't count as the one extra.
 - **No labels.** "Skipped three evening runs, mornings went fine", not "lazy" or "undisciplined". Never guess at health, money or feelings.
 - **They stay out of your messages.** But they are the user's: tell them once that you keep notes (setup does that), and when they ask what you know about them, show everything, including what you are unsure about. Correct or delete what they want gone.
 
 ## Progress and status
 
-Never work these out yourself. Run the script when a goal is first saved and whenever its steps or result have changed, and save its answer in the goal's `progress`:
+Never work these out yourself. Run the script when a goal is first saved and whenever its steps, its result or its `status` have changed (also when it is finished, paused, dropped or goes on again), and save its answer in the goal's `progress`:
 
 ```
 python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py progress < input.json

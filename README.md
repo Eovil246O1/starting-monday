@@ -29,13 +29,14 @@ You need a paid Claude plan, because your goals are kept on a page with saved da
 | Report how it went | "I ran 5 km today" or "I missed my reading" |
 | Look ahead or back | "Morning check-in" or "Evening check-in" |
 | See your progress | "How are my goals going?" |
+| Plan the next month, or look back at the last one | "Plan and book February" or "How was my month?" |
 
 ## How it works
 
 - **A few questions, one yes.** It asks only what it needs, shows you the plan, and saves and books it after you agree.
 - **A gentle start.** The first weeks are short, easy steps. The plan grows when you keep up with it.
 - **An honest check.** If your goals need more time than you have, it says so and suggests what to extend, shrink or move. You decide.
-- **One tracker.** Every goal has its progress and its story on one page.
+- **One tracker.** Every goal has its progress and its story on one page. You also see your progress in the chat: a chart after each step you report, and all goals together about once a week, with a link to the page.
 
 Check-ins happen when you ask for them. This version doesn't send daily reminders by itself, but the calendar events it books come with a pop-up reminder.
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Starting Monday</title>
 <meta name="claude:search" content="A personal goal tracker. A blue band shows today's steps on a line, and below it every goal has a card with its real result, a progress bar with the percentage, its status and the next step. Relationship goals have a card without numbers. The page only shows what was saved; people change their goals by telling Claude. Also known as a goals dashboard, yearly goals tracker or resolution tracker.">
-<meta name="starting-monday-page-version" content="4">
+<meta name="starting-monday-page-version" content="5">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
@@ -25,18 +25,18 @@ header{background:var(--band);color:#fff;padding-block:clamp(24px,4vw,44px) clam
 h1{font-size:17px;font-weight:600}
 #date{font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:800;margin:6px 0 clamp(20px,3vw,32px)}
 #today{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));row-gap:28px}
-#today li{position:relative;padding:26px 20px 0 0}
+#today li{position:relative;padding-block:26px 0;padding-inline:0 20px}
 #today li::before{content:"";position:absolute;top:8px;left:0;right:0;height:4px;background:#ffffff59}
-#today li::after{content:"";position:absolute;top:0;left:0;width:20px;height:20px;border-radius:50%;border:4px solid #fff;background:var(--band)}
+#today li::after{content:"";position:absolute;top:0;inset-inline-start:0;width:20px;height:20px;border-radius:50%;border:4px solid #fff;background:var(--band)}
 #today li.done::after,#today li.partly::after{background:var(--sun);border-color:var(--sun)}
 #today b{display:block;font-weight:800;font-size:19px;line-height:1.25}
 #today .time{font-weight:600}
 #today .state{color:var(--sun);font-weight:600}
 @media(max-width:600px){
   #today{grid-template-columns:minmax(0,1fr);row-gap:0}
-  #today li{padding:0 0 20px 34px}
+  #today li{padding-block:0 20px;padding-inline:34px 0}
   #today li:last-child{padding-bottom:0}
-  #today li::before{top:4px;bottom:-4px;left:8px;right:auto;width:4px;height:auto}
+  #today li::before{top:4px;bottom:-4px;inset-inline:8px auto;width:4px;height:auto}
   #today li:last-child::before{display:none}
   #today li::after{top:2px}
 }
@@ -71,14 +71,41 @@ article h2{font-size:18px;line-height:1.25;font-weight:600}
 <script>
 {
 // Turns the saved documents into exactly what the page shows. No page, no clock, no store in here.
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const TRACK = {
-  on_track: ["On track", "good"], ahead: ["Ahead", "good"], behind: ["Behind", "warn"],
-  no_news: ["No news", "quiet"], paused: ["Paused", "quiet"],
+// Every fixed text of the page. src/rules/page.md has the same list, for Claude to translate.
+const TEXTS = {
+  on_track: "On track", ahead: "Ahead", behind: "Behind", no_news: "No news", paused: "Paused", new: "New",
+  moments: "Moments, not numbers",
+  done: "Done", partly: "Partly done", missed: "Missed", unanswered: "No answer yet",
+  all_day: "All day", today: "today", tomorrow: "tomorrow", next: "Next: {step}",
+  complete: "complete", percent_complete: "{percent}% complete",
+  time_first: "to start with, aiming for {target}", time_best: "best so far, from {start}",
+  count_of: "of {target} {unit}", number_range: "{unit}, from {start} to {target}",
+  nothing_today: "Nothing planned today.", no_goals: "No goals yet. Tell Claude what you want to reach.",
+  no_active: "No active goals right now.",
+  out_of_date: "This may be out of date. Reload the page to see the latest.",
+  todays_steps: "Today's steps", goals: "Goals", test: "Test: {date}",
 };
-const TODAY_STATES = {
-  booked: "", done: "Done", partly: "Partly done", missed: "Missed", unanswered: "No answer yet",
+const TRACK = { on_track: "good", ahead: "good", behind: "warn", no_news: "quiet", paused: "quiet" };
+const TODAY_STATES = ["booked", "done", "partly", "missed", "unanswered"];
+
+// The user's own texts, saved in the profile. One that is missing or lost a placeholder stays English.
+const translator = (profile) => {
+  const own = profile?.pageTexts ?? {};
+  const slots = (text) => (text.match(/\{\w+\}/g) ?? []).sort().join();
+  return (key, values = {}) => {
+    const usable = typeof own[key] === "string" && own[key].trim() && slots(own[key]) === slots(TEXTS[key]);
+    return (usable ? own[key] : TEXTS[key]).replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  };
+};
+
+const localeOf = (profile) => {
+  const language = profile?.language;
+  if (!language || language === "en") return "en-GB";
+  try {
+    return Intl.DateTimeFormat.supportedLocalesOf(language)[0] ?? "en-GB";
+  } catch {
+    return "en-GB";
+  }
 };
 
 // With a target under an hour everything stays in minutes, so 56:40 and 62:00 can be compared.
@@ -88,16 +115,16 @@ const clock = (seconds, withHours) => {
   return withHours ? `${Math.floor(m / 60)}:${two(m % 60)}:${s}` : `${m}:${s}`;
 };
 
-const formatMeasure = ({ format, unit, start, current, target }) => {
+const formatMeasure = ({ format, unit, start, current, target }, t = translator()) => {
   if (format === "duration") {
     const show = (seconds) => clock(seconds, target >= 3600);
     return current === start
-      ? { main: show(current), note: `to start with, aiming for ${show(target)}` }
-      : { main: show(current), note: `best so far, from ${show(start)}` };
+      ? { main: show(current), note: t("time_first", { target: show(target) }) }
+      : { main: show(current), note: t("time_best", { start: show(start) }) };
   }
   return start === 0
-    ? { main: String(current), note: `of ${target} ${unit}` }
-    : { main: String(current), note: `${unit}, from ${start} to ${target}` };
+    ? { main: String(current), note: t("count_of", { target, unit }) }
+    : { main: String(current), note: t("number_range", { unit, start, target }) };
 };
 
 // Days since 1970, so that comparing dates never depends on a time zone.
@@ -106,32 +133,34 @@ const dayNumber = (date) => {
   return Date.UTC(y, m - 1, d) / 86400000;
 };
 
-const when = (moment, today) => {
+const when = (moment, today, t, locale) => {
   const day = dayNumber(moment), ahead = day - dayNumber(today);
   const date = new Date(day * 86400000);
-  const weekday = WEEKDAYS[date.getUTCDay()];
-  const name = ahead === 0 ? "today" : ahead === 1 ? "tomorrow" : ahead < 7 ? weekday
-    : `${weekday} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+  const show = (parts) => date.toLocaleDateString(locale, { ...parts, timeZone: "UTC" });
+  const weekday = show({ weekday: "short" });
+  const name = ahead === 0 ? t("today") : ahead === 1 ? t("tomorrow") : ahead < 7 ? weekday
+    : `${weekday} ${show({ day: "numeric", month: "short" })}`;
   return moment.length > 10 ? `${name} ${moment.slice(11, 16)}` : name;
 };
 
 // Relationships are moments, not numbers. Deeply personal goals never appear here at all.
 const buildView = (profile, allGoals, steps, today) => {
+  const t = translator(profile), locale = localeOf(profile);
   const goals = allGoals.filter((g) => g.style !== "support");
   const byId = new Map(goals.map((g) => [g.id, g]));
   const byTime = (a, b) => (a.plannedStart < b.plannedStart ? -1 : a.plannedStart > b.plannedStart ? 1 : 0);
   const timed = steps.filter((s) => s.plannedStart).sort(byTime);
 
   const todaySteps = timed
-    .filter((s) => s.plannedStart.slice(0, 10) === today && s.state in TODAY_STATES && byId.has(s.goalId)
+    .filter((s) => s.plannedStart.slice(0, 10) === today && TODAY_STATES.includes(s.state) && byId.has(s.goalId)
       && (s.state !== "booked" || byId.get(s.goalId).status === "active"))
     .map((s) => ({
       id: s.id,
-      time: s.plannedStart.length > 10 ? s.plannedStart.slice(11, 16) : "All day",
+      time: s.plannedStart.length > 10 ? s.plannedStart.slice(11, 16) : t("all_day"),
       title: s.title,
       goalTitle: byId.get(s.goalId).title,
       state: s.state,
-      stateWord: byId.get(s.goalId).style !== "heart" || s.state === "done" ? TODAY_STATES[s.state] : "",
+      stateWord: s.state !== "booked" && (byId.get(s.goalId).style !== "heart" || s.state === "done") ? t(s.state) : "",
     }));
 
   const cards = goals
@@ -139,26 +168,26 @@ const buildView = (profile, allGoals, steps, today) => {
     .sort((a, b) => (b.importance === "top") - (a.importance === "top") || a.order - b.order)
     .map((g) => {
       const p = g.progress, heart = g.style === "heart";
-      const [trackWord, trackKind] = TRACK[g.status === "paused" ? "paused" : p?.track] ?? ["New", "quiet"];
+      const track = g.status === "paused" ? "paused" : p?.track in TRACK ? p.track : "new";
       const percent = heart ? null : p?.completion ?? 0;
       const next = timed.find((s) => s.goalId === g.id && s.state === "booked"
         && s.plannedStart.slice(0, 10) >= today);
       return {
         id: g.id,
         title: g.title,
-        trackWord: heart && g.status === "active" ? "Moments, not numbers" : trackWord,
-        trackKind: heart ? "quiet" : trackKind,
-        ...(heart ? { main: "", note: "" } : g.measure ? formatMeasure(g.measure) : { main: `${percent}%`, note: "complete" }),
+        trackWord: heart && g.status === "active" ? t("moments") : t(track),
+        trackKind: heart ? "quiet" : TRACK[track] ?? "quiet",
+        ...(heart ? { main: "", note: "" } : g.measure ? formatMeasure(g.measure, t) : { main: `${percent}%`, note: t("complete") }),
         percent,
-        next: next ? `${next.title}, ${when(next.plannedStart, today)}` : "",
-        levelLine: g.measure && !heart ? `${percent}% complete` : "",
+        next: next ? `${next.title}, ${when(next.plannedStart, today, t, locale)}` : "",
+        levelLine: g.measure && !heart ? t("percent_complete", { percent }) : "",
       };
     });
 
   return { todaySteps, cards, empty: allGoals.length === 0 };
 };
 
-if (typeof module !== "undefined") module.exports = { formatMeasure, buildView };
+if (typeof module !== "undefined") module.exports = { TEXTS, formatMeasure, buildView, localeOf, translator };
 
 
   const el = (id) => document.getElementById(id);
@@ -168,8 +197,10 @@ if (typeof module !== "undefined") module.exports = { formatMeasure, buildView }
     if (text) node.textContent = text;
     return node;
   };
+  let testNow = null; // only a tracker for a test year has a date of its own
+  const now = () => (testNow ? new Date(testNow) : new Date());
   const isoDay = (offset = 0) => {
-    const d = new Date();
+    const d = now();
     d.setDate(d.getDate() + offset);
     return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
   };
@@ -179,11 +210,26 @@ if (typeof module !== "undefined") module.exports = { formatMeasure, buildView }
     el("message").className = belowIsShown ? "after" : "";
   };
 
-  const saved = { profile: null, goals: null, steps: null };
+  const RIGHT_TO_LEFT = ["ar", "fa", "he", "ur", "yi", "ps", "sd", "ug", "ckb", "dv"];
+  let t = translator();
+  const speak = (profile) => {
+    t = translator(profile);
+    const locale = localeOf(profile);
+    document.documentElement.lang = locale;
+    document.documentElement.dir = RIGHT_TO_LEFT.includes(locale.split("-")[0]) ? "rtl" : "ltr";
+    el("today").setAttribute("aria-label", t("todays_steps"));
+    el("cards").setAttribute("aria-label", t("goals"));
+    el("rest").textContent = t("nothing_today");
+    const date = now().toLocaleDateString(locale,
+      { weekday: "long", day: "numeric", month: "long", ...(testNow && { year: "numeric" }) });
+    el("date").textContent = testNow ? t("test", { date }) : date;
+  };
+
+  const saved = { profile: undefined, goals: null, steps: null };
   let day = "";
   let stops = [];
   let late = 0;
-  const complete = () => saved.goals !== null && saved.steps !== null;
+  const complete = () => saved.profile !== undefined && saved.goals !== null && saved.steps !== null;
 
   const stepItem = (s) => {
     const li = make("li", s.state);
@@ -195,7 +241,7 @@ if (typeof module !== "undefined") module.exports = { formatMeasure, buildView }
   const SIGNS = { good: "✓ ", warn: "! ", quiet: "" };
   const goalCard = (c) => {
     const card = make("article");
-    const next = c.next && make("p", "", `Next: ${c.next}`);
+    const next = c.next && make("p", "", t("next", { step: c.next }));
     card.append(make("h2", "", c.title), make("p", `status ${c.trackKind}`, SIGNS[c.trackKind] + c.trackWord));
     if (c.percent === null) {
       if (next) {
@@ -208,7 +254,7 @@ if (typeof module !== "undefined") module.exports = { formatMeasure, buildView }
     result.append(make("b", "", c.main), document.createTextNode(c.note));
     const bar = make("div", "bar");
     bar.setAttribute("role", "img");
-    bar.setAttribute("aria-label", `${c.percent}% complete`);
+    bar.setAttribute("aria-label", t("percent_complete", { percent: c.percent }));
     const fill = make("i");
     fill.style.width = `${c.percent}%`;
     bar.append(fill);
@@ -219,21 +265,21 @@ if (typeof module !== "undefined") module.exports = { formatMeasure, buildView }
   };
 
   const show = () => {
-    el("date").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    speak(saved.profile);
     if (!complete()) return;
     clearTimeout(late);
     const view = buildView(saved.profile, saved.goals, saved.steps, day);
     el("today").replaceChildren(...view.todaySteps.map(stepItem));
     el("rest").hidden = view.todaySteps.length > 0 || view.empty;
     el("cards").replaceChildren(...view.cards.map(goalCard));
-    if (view.empty) say("No goals yet. Tell Claude what you want to reach.");
-    else if (!view.cards.length) say("No active goals right now.");
+    if (view.empty) say(t("no_goals"));
+    else if (!view.cards.length) say(t("no_active"));
     else say("");
   };
 
   const unavailable = (e) => {
     clearTimeout(late);
-    if (complete()) say("This may be out of date. Reload the page to see the latest.", true);
+    if (complete()) say(t("out_of_date"), true);
     else say("Your saved goals can't be shown here. Open this page while signed in to claude.ai, or ask Claude how your goals are going."
       + (e && e.code ? ` (${e.code})` : ""));
   };
@@ -254,6 +300,11 @@ if (typeof module !== "undefined") module.exports = { formatMeasure, buildView }
     stops = [
       db.doc("profile/main").onSnapshot((snap) => {
         saved.profile = snap.exists ? snap.data() : null;
+        const moved = (saved.profile && saved.profile.testNow) || null;
+        if (moved !== testNow) {
+          testNow = moved;
+          return listen(db); // other days are needed now
+        }
         show();
       }, unavailable),
       db.collection("goals").onSnapshot(...list("goals")),

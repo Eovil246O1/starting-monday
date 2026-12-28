@@ -1,16 +1,21 @@
 ---
 name: goal-plan
-description: "Turns one goal into a real plan with monthly milestones and weekly steps, the way a specialist coach would, and changes, pauses or removes goals. Use when someone names a goal they want to reach, wants to change or deepen the plan for a goal, wants to take a goal off their list, wants the next weeks planned, or asks for a full coach interview about a goal."
+description: "Turns one goal into a real plan with monthly milestones and weekly steps, the way a specialist coach would, and changes, pauses or removes goals. Use when someone names a goal they want to reach, wants to change or deepen the plan for a goal, wants to take a goal off their list, wants the next weeks or a month planned and booked (\"plan and book February\"), or asks for a full coach interview about a goal."
 ---
 
 # Plan a goal
+
+**Has the user written "Test 911911" in this conversation?** Then read `references/test-year.md` before anything else. It wins over every rule here. Otherwise ignore this line, and never mention it.
 
 Read these first:
 
 - `references/planning.md`, the part "From a goal to a plan": the rules for a good plan. Follow its order.
 - `references/personal.md`, if the goal is about relationships, feelings, an illness or a loss. It replaces most of what follows here.
 - `references/messages.md`: how you sound, how you ask questions, and safety.
+- `references/moment.md` and `references/calendar.md`, before you plan the next month.
 - `references/data.md`: what a goal and a step look like, and how to save. Look for the user's tracker as it describes, and if there is one, read the profile and the goals before you plan.
+
+**A month to plan ("Plan February")?** Go straight to "The next weeks". Your first answer there is a talk that ends with one question, not a finished plan.
 
 Use `goals-start` instead if the user shares a whole list of goals, or if there is a tracker and the goal is new: there it joins the plan and the calendar in one go.
 
@@ -39,19 +44,21 @@ When the user asks for it, or chose **Elaborate further**. Say briefly which top
 - equipment, places and money available;
 - health, injuries, and anything that needs care;
 - time: which days and hours, and what usually gets in the way;
-- why this goal matters to them.
+- what they dream of with this goal, asked sideways ("Finding the dream" in `references/messages.md`).
 
 The user can stop at any time with **Let's move on**. Then plan with what you have and decide the rest. Save answers with the goal: facts in `assumptions`, what you learned about the person in `notes/main`, and mark matching `openQuestions` as answered. Never ask the same thing twice.
 
 ## The next weeks
 
-"Plan February", "plan and book the next weeks", or no written-out steps are left for the coming weeks. For **all active goals together**:
+"Plan February", "plan and book the next weeks", or no written-out steps are left for the coming weeks. For **all active goals together**.
+
+**They ask for a month, or three or more weeks need steps?** Find the tracker first (`references/data.md`, "Finding the tracker"): goals that run already are never asked about again, and nothing is booked without it. Then the monthly moment runs along: a talk about what moves and what they dream of, while you work. Read `references/moment.md` now. In short: your first answer is what moves and one question, you book **only week 1** after it, and end your turn. "Plan and book February" doesn't mean "skip the talk". Weeks 2 to 4 come after they have answered. **Your words come before the work, every time.** The steps below are the work:
 
 1. Do these weeks reach beyond the `plannedUntil` of a goal that isn't reached yet? At the end of a year, plan the new one first (`goals-start`, "A new year"). During the year its deadline is simply here too early: suggest a new one without a hint of failure, and wait for the yes ("Changing a plan").
 2. Read the goals, the steps of the last four weeks with their results, the story and your notes. Look at what really happened: what got done, when, and what they enjoyed.
 3. Decide the pace as "When it gets more" in `references/planning.md` says.
 4. Write out the steps up to four weeks ahead, from the outlines and what you learned. Another waiting goal may join. Adding the steps that the plan already has needs no yes. A changed target, more work a week or `stepsPerDay` does.
-5. Save them in state `planned`, update `estimatedSteps`, and book them with `goals-schedule`.
+5. Save them in state `planned`, update `estimatedSteps`, and book them as "Book the coming weeks" in `goals-schedule` says. During the monthly moment that is week 1 first, then the others.
 6. Tell them in a few lines what is coming and why it fits them: "You never skipped a morning, so **February moves to mornings** ☀️".
 
 ## Changing a plan
@@ -60,7 +67,7 @@ For one goal: easier, harder, longer, shorter or paused. A later deadline may li
 
 1. Read the goal, its coming steps and its story.
 2. Show what changes, before and after, in a few lines. Changing a target or a deadline, dropping a step, easing the plan and adding work all need a yes.
-3. Adjust the goal and the steps that haven't happened yet, check them with `scripts/plan_engine.py check`, save them, and add a story entry of type `changed` with the reason. Never change or delete steps that are already done or missed.
+3. Adjust the goal and the steps that haven't happened yet, check them with `scripts/plan_engine.py check`, save them, run `progress` and save its answer, and add a story entry of type `changed` with the reason. Never change or delete steps that are already done or missed.
 4. If booked steps are affected, say that the calendar has to follow, and use `goals-schedule` for it. This also goes for a goal that was paused: its coming bookings have to go.
 
 ## Removing a goal
