@@ -32,13 +32,16 @@ If a goal could be work or free time, such as a certificate, take the likelier o
 **A goal goes on until it is reached,** and the plan looks ahead to the end of a year. The script works out the dates:
 
 ```
-echo '{"today": "2027-01-15", "year": null}' | python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py horizon
+echo '{"today": "2027-01-15", "year": null, "goals": ["Run 10 km", "Read 12 books"]}' | python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py horizon
 ```
 
-`year` is a year the user named themselves ("my goals for 2028"), otherwise `null`. It returns the Monday on which the plan begins (`firstWeek`) and how far it reaches (`plannedUntil`): in January until 31 December of this year, in December the whole next year. If they want to start sooner, start sooner.
+`year` is a year the user named themselves ("my goals for 2028"), otherwise `null`. `goals` are the titles of those that run, the first one first. **The plan starts today and covers the rest of the year.** In December it is for the coming year and starts on 1 January.
 
-- **`startDate`** is `firstWeek`.
-- **`deadline`** is the day on which the goal is reached: the date the user names, otherwise the one an experienced coach would expect, with a little in reserve. That is often before the year is over. Someone who runs 5 km in June is done in June, and has time for something new. For habits, relationships and what is counted over a year, like books, it is the `plannedUntil` from the script.
+- **`startDate`** as it comes from the script.
+- **`firstDays`** are the days before the first Monday: as many small steps as `steps` says, all goals together, with its `weekOf`. `null` when the plan starts on a Monday.
+- **`firstWeek`** is the first full week, **`bookUntil`** the end of the four written-out weeks.
+- **Do `todo` exactly in its order:** a question, one goal planned into a file, the next question, the next goal.
+- **`deadline`** is the day on which the goal is reached: the date the user names, otherwise the one an experienced coach would expect, with a little in reserve. That is often before the year is over. For habits, relationships and what is counted over a year, like books, it is the `plannedUntil` from the script.
 - **A goal that takes longer than the year** gets its honest deadline after it, such as October 2028. It isn't "not realistic", it only takes longer: say how far they will be in December and when they will be there.
 - **`plannedUntil`** of the goal is the date from the script, or its `deadline` if that is earlier. Everything up to there is planned month by month. The rest follows when the new year is planned.
 
@@ -48,7 +51,9 @@ As "Asking questions" in `references/asking.md` says: its table shows what is cr
 
 ### 5. Decide the rest yourself
 
-You are the coach: what you didn't ask, you decide, the way an experienced coach would. Save each such decision in the goal's `assumptions` ("no coach, normal running shoes"), and present the plan without doubts: "We start with three easy walk-runs", not "I'll start gently until I know more". They can change anything. Only their timetable is never decided for them. Whatever would change the plan later becomes an **open question**, tied to the month when the answer matters: "Is there a track nearby?" belongs to the month in which intervals begin. Questions left over from setup belong to the first month of the plan. The check-ins ask them bit by bit, and the plan follows the answers.
+You are the coach: method, order and pace are yours. Save each such decision in the goal's `assumptions` ("no coach, normal running shoes"), and present the plan without doubts: "We start with three easy walk-runs", not "I'll start gently until I know more". They can change anything. **Their timetable and their work time are never decided for them** ("Asking questions" in `references/asking.md`).
+
+**Every goal that runs gets two or three open questions** whose answers make its target or its next steps clearer: short, in the user's language. You ask them while you work and in the check-ins, and the plan follows the answers. Each has the month when it matters: "Is there a track nearby?" belongs to the month in which intervals begin, what is left from setup to the first one.
 
 ### 6. Check that it is safe and realistic
 
@@ -60,7 +65,7 @@ You are the coach: what you didn't ask, you decide, the way an experienced coach
 - **Measure:** start, current and target with a unit, or none. Times are in seconds. `current` begins equal to `start`. Things that add up (books read, euros saved) start at 0.
 - **Milestones:** roughly one a month up to `plannedUntil`, each something the user can see they reached, with a date. A goal that takes longer has one at the end of the year.
 - **Outline:** one line for every month from start to `plannedUntil`.
-- **Detailed steps for four weeks only:** the four full weeks from the first Monday on or after the start. For somebody new these are the quick wins below. Each step has a title, instructions the user can follow without asking, its length in minutes with everything that belongs to it, such as warming up or getting there, and a preferred time if one matters.
+- **Detailed steps for four weeks only:** `firstDays`, then the weeks from `firstWeek` to `bookUntil`. For somebody new these are the quick wins below. Each step has a title, instructions the user can follow without asking, its length in minutes with everything that belongs to it, such as warming up or getting there, and a preferred time if one matters.
 - **Minutes per week** for every month up to `plannedUntil`: what a normal week of that month needs. Don't lower it for weeks on vacation.
 - **Estimated number of steps** for each month that isn't written out, up to the `deadline`. For the months after `plannedUntil` a rough number is enough: it keeps the percentage honest.
 - **Open questions**, each with its month.
@@ -91,7 +96,7 @@ Somebody who starts fifteen goals finishes none. **Up to six goals:** those that
 
 At the start the user doesn't trust you yet, and their life is already full. So the first four weeks have one purpose: **they feel that it works.** Put a year of ambition on them in week one, and they are gone by February.
 
-**For somebody new, all goals together:**
+**For somebody new, all goals together,** after one or two tiny steps in `firstDays`:
 
 | Week | Steps in the whole week | Length of a step |
 |---|---|---|
@@ -132,7 +137,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py fit < input.json
  "documents": {"profile/main": {}, "goals/run-10k": {}, "goals/read-12": {}}}
 ```
 
-- `start`: today, or the Monday of the first written-out week if that is later.
+- `start`: today, or `startDate` if that is later.
 - `documents`: the profile and all goals, exactly as saved. Before the tracker exists, use the same shape for the plans you just made.
 - `busy`: everything in the calendar for the 28 days from `start`, filled in as "Finding times" in `references/calendar.md` says (open it now), also which whole-day entries are free. Leave out events that carry a `Starting Monday step:` line, because their time is already counted in the goals.
 

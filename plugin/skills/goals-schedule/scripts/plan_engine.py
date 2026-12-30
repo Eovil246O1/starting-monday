@@ -11,7 +11,8 @@ Documents can also come from files that the database tools saved, one document p
 
     python3 plan_engine.py progress goals=goals.txt steps=steps.txt < input.json
 
-horizon   {"today", "year": null}     -> {"firstWeek": "2027-01-18", "plannedUntil": "2027-12-31"}
+horizon   {"today", "year": null}     -> {"startDate", "firstDays", "firstWeek", "bookUntil", "plannedUntil"}
+          also "goals": their titles  -> "todo", "afterYes": the work in small parts, with a message before each
 report    "today", "steps", ...       -> {"save": [...], "chart": {...}, "next": [...], ...}, see below
 progress  also needs "today"          -> {"goals": {"<goalId>": {completion, ...}}}
 chart     also "today", "show"        -> {"shown": ["<goalId>"], "drawing": "<div ...", "text": "..."}
@@ -19,6 +20,8 @@ month     also needs "today"          -> {"goals": {...}, "attention": [...], "b
 check     needs only the documents    -> {"problems": ["goals/run: deadline: ..."]}
 fit       also needs "start", "busy"  -> {"months": [...], "goals": [...]}
 place     also "start", "end", "busy" -> {"placed": [...], "unplaced": [...], "todo": [...]}
+
+chart, month, place and report also return "tracker": the link to the tracker page, for every conversation.
 
 "start" is a date, or the present moment (2027-01-06T20:45): nothing is placed before it.
 
@@ -54,7 +57,7 @@ import sys
 from datetime import date, datetime, timedelta
 from fractions import Fraction
 
-PAGE_VERSION = 7  # the version of the tracker page in src/page/tracker.html
+PAGE_VERSION = 8  # the version of the tracker page in src/page/tracker.html
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 KINDS = ("work", "free", "vacation")
 STYLES = ("plan", "heart", "habit", "support")  # habit: tiny and daily, never booked. support: nothing is planned or counted
@@ -77,7 +80,14 @@ BREAK_MINUTES = 60      # between two steps on the same day
 MONTH_DAYS = 28         # how far the monthly look back reaches
 OVERVIEW_DAYS = 7       # how often all goals are shown together
 REMEMBER = 8            # how many notes are handed out for the monthly talk
-QUESTIONS = 4           # how many questions for a long wait are handed out at once
+QUESTIONS = 12          # how many questions for a long wait are handed out at once
+CLEAR = (               # what makes a goal's plan better, for a goal without open questions of its own
+    "what is the hardest part of it for you right now?",
+    "what got in the way the last time you tried?",
+    "which day and time would be the easiest for it?",
+    "what do you already have for it, and what is missing?",
+    "how will you know that it's good enough?",
+    "who could do it with you, or help you?")
 CURIOUS = (             # what is really behind a goal, asked sideways: the coach says them in its own words
     "picture the day you've done it. Where are you, and who's next to you?",
     "who or what put this one into your head?",
@@ -85,7 +95,9 @@ CURIOUS = (             # what is really behind a goal, asked sideways: the coac
     "when did you last enjoy it so much that you forgot the time?")
 ENOUGH_ANSWERS = 2      # fewer steps with an answer say nothing about a goal
 GOOD_SHARE = 0.75       # a goal with less of its steps done needs attention
-NEXT_YEAR_FROM = 10     # from October on, this year alone is too short to plan
+MEANWHILE = ("ALWAYS: do this whole list now, in one turn. Nobody has to answer first, and nothing that is still open stops you: take the gentlest guess "
+             "and note it. If they wrote something meanwhile, your next message begins with a few words about it. Every message is one line with a new question, "
+             "because all of them may land in one bubble, and none says what you are doing: no \"Now I'll save it\", no \"Now I'll book\"")
 
 
 class EngineError(Exception):
@@ -142,17 +154,22 @@ def _months(first, last):
 def horizon(today, year=None):
     """When a new plan starts and how far it reaches. `year` only if the user named one.
 
+    It starts today and covers the rest of the year. In December it is made for the coming year, from 1 January.
     Goals go on until they are reached, but a plan never looks further than the end of a year."""
     now = _date(today)
     if year is not None and year < now.year:
         raise EngineError("year_over", "%s is over, today is %s" % (year, now))
-    until = year or now.year + (now.month >= NEXT_YEAR_FROM)
-    monday = _monday_from(now)
-    if monday.year > until:  # only a few days are left of the year the user named
+    until = year or now.year + (now.month == 12)
+    if _monday_from(now).year > until:  # only a few days are left of the year the user named
         until += 1
-    if until > now.year and (year or now.month == 12):
-        monday = _monday_from(date(until, 1, 1))
-    return {"firstWeek": monday.isoformat(), "plannedUntil": date(until, 12, 31).isoformat()}
+    start = now if until == now.year else date(until, 1, 1)
+    last, monday = date(until, 12, 31), _monday_from(start)
+    first_days = None
+    if start < monday:  # nobody waits for a Monday: a small win or two before the first full week
+        first_days = {"weekOf": (monday - timedelta(days=7)).isoformat(), "from": start.isoformat(),
+                      "until": (monday - timedelta(days=1)).isoformat(), "steps": 2 if (monday - start).days > 3 else 1}
+    return {"startDate": start.isoformat(), "firstDays": first_days, "firstWeek": monday.isoformat(),
+            "bookUntil": min(last, monday + timedelta(days=CALENDAR_DAYS - 1)).isoformat(), "plannedUntil": last.isoformat()}
 
 
 def _monday_from(day):
@@ -515,7 +532,12 @@ def report(data):
     return {"save": save, "chart": shown, "next": _coming(docs, moment, touched, said["steps"]),
             "finished": finished, "askIfFinished": ask,
             "askToday": [] if finished or ask else _still_today(docs, moment),  # a reached goal has a question of its own
-            "waiting": _waiting(docs, today)}
+            "tracker": _tracker(docs), "waiting": _waiting(docs, today)}
+
+
+def _tracker(docs):
+    """The link to the tracker page, or None in a tracker that doesn't know it yet."""
+    return (docs.get("profile/main") or {}).get("trackerLink")
 
 
 def _still_today(docs, moment):
@@ -553,7 +575,11 @@ def _coming(docs, now, touched, reported):
 def _link(step):
     """Where the step is in Google Calendar: its event, or its day when the event's address isn't saved."""
     day = _date(step["plannedStart"][:10])
-    return step.get("eventLink") or "https://calendar.google.com/calendar/r/day/%d/%d/%d" % (day.year, day.month, day.day)
+    return step.get("eventLink") or _day_link(day)
+
+
+def _day_link(day):
+    return "https://calendar.google.com/calendar/r/day/%d/%d/%d" % (day.year, day.month, day.day)
 
 
 def _waiting(docs, today):
@@ -561,15 +587,10 @@ def _waiting(docs, today):
     out, profile = [], docs.get("profile/main")
     if profile and (profile.get("pageVersion") or 0) < PAGE_VERSION:
         out.append("the tracker page is an old version: update it before your last message (references/page.md or the skill goals-tracker). Of the work no word, only what they can do there now, once, in one line: "
-                   "a tap on a goal opens its details, dragging it up gives it more time, and \"Tell my coach\" brings you every change")
-    goals = sorted(_collect({"documents": docs}, "goals", "goalId"), key=_by_priority)
-    running = [g["goalId"] for g in goals if g["status"] == "active" and g.get("style") != "support"]
-    for g in goals:
+                   "a tap on a goal opens its details, dragging it up gives it more time, and you notice every change yourself")
+    out += _changed_on_the_page(docs)
+    for g in sorted(_collect({"documents": docs}, "goals", "goalId"), key=_by_priority):
         name = "%s (%s)" % (_one_line(g["title"]), g["goalId"])
-        if g.get("switched"):
-            out.append("switched %s: %s, was %s" % ("on" if g["status"] == "active" else "off", name, g["switched"]["from"]))
-        if g.get("ranked") and g["goalId"] in running:
-            out.append("moved: %s, from place %d to %d" % (name, g["ranked"]["from"], running.index(g["goalId"]) + 1))
         if g["status"] == "active" and not _personal(g) and g.get("style") != "habit":
             mine = [s for s in _steps_of(docs, g["goalId"]) if s["state"] != "dropped"]
             if mine and _goes_on(g, today) and not any(s["state"] in ("planned", "booked", "no_room") for s in mine):
@@ -580,20 +601,45 @@ def _waiting(docs, today):
     return out
 
 
-def _meanwhile(data):
-    """Questions for a long wait: what is open about the goals that run, the first goal first, then their dreams."""
-    docs, today = data["documents"], data["start"][:10]
-    following = _months(_date(today), _date(today) + timedelta(days=31))[1]
-    goals = sorted((g for g in _collect(data, "goals", "goalId") if g["status"] == "active" and g.get("style") != "support"),
+def _changed_on_the_page(docs):
+    """What they moved or switched on the tracker page: the coach brings it up, nobody has to report it."""
+    goals = sorted(_collect({"documents": docs}, "goals", "goalId"), key=_by_priority)
+    running, out = [g["goalId"] for g in goals if g["status"] == "active" and g.get("style") != "support"], []
+    for g in goals:
+        name = "%s (%s)" % (_one_line(g["title"]), g["goalId"])
+        if g.get("switched"):
+            on = g["status"] == "active"
+            out.append("switched %s: %s, was %s. Say now that you saw it, and ask %s" % (
+                "on" if on else "off", name, g["switched"]["from"], "what it should begin with" if on else "whether it's for good or only a break"))
+        if g.get("ranked") and g["goalId"] in running:
+            out.append("moved: %s, from place %d to %d. Say now that you saw it, and ask what it should change: more time every week, or only the first pick of the times?"
+                       % (name, g["ranked"]["from"], running.index(g["goalId"]) + 1))
+    return out
+
+
+def _meanwhile(docs, today):
+    """Questions for a long wait: what they changed on the page, what is open about them and about the goals that run,
+    the first goal first, and after every second one the dream behind a goal: facts alone make a questionnaire."""
+    now = _date(today)
+    following = _months(now, now + timedelta(days=31))[1]
+    goals = sorted((g for g in _collect({"documents": docs}, "goals", "goalId") if g["status"] == "active" and g.get("style") != "support"),
                    key=_by_priority)
-    out = ["%s: %s" % (_one_line(g["title"]), _one_line(q["text"])) for g in goals for q in g.get("openQuestions") or []
-           if not q.get("askedOn") and q["month"] <= following]
+
+    def still_open(doc):
+        return [_one_line(q["text"]) for q in doc.get("openQuestions") or [] if not q.get("askedOn") and q["month"] <= following]
+
+    clear, turn = [], now.month - 1  # another month begins with another question
+    for i, g in enumerate(goals):
+        mine = still_open(g) or ([CLEAR[(i + turn) % len(CLEAR)]] if _planned(g) and not _personal(g) else [])
+        clear += ["%s: %s" % (_one_line(g["title"]), q) for q in mine]
     dreams = {n["about"] for n in (docs.get("notes/main") or {}).get("notes") or [] if n["text"].startswith("Dream: ")}
-    curious = ["%s: %s" % (_one_line(g["title"]), CURIOUS[i % len(CURIOUS)])
+    curious = ["%s: %s" % (_one_line(g["title"]), CURIOUS[(i + turn) % len(CURIOUS)])
                for i, g in enumerate(g for g in goals if g["goalId"] not in dreams and g.get("style") != "habit")]
-    # What they want from a goal comes first and in between: facts alone make a questionnaire.
-    mixed = [q for pair in zip(curious, out) for q in pair]
-    return (mixed + curious[len(out):] + out[len(curious):])[:QUESTIONS]
+    mixed = []
+    while clear or curious:
+        mixed += clear[:2] + curious[:1]
+        clear, curious = clear[2:], curious[1:]
+    return (_changed_on_the_page(docs) + still_open(docs.get("profile/main") or {}) + mixed)[:QUESTIONS]
 
 
 # --- month -----------------------------------------------------------------
@@ -1200,6 +1246,8 @@ def _check_profile(f, doc_id):
             f.add(texts)
     if "overviewShownOn" in f.doc:  # nor do older trackers have this one
         f.date("overviewShownOn", null=True)
+    if "trackerLink" in f.doc:
+        f.get("trackerLink", lambda v: isinstance(v, str) and re.fullmatch(r"https://\S+", v), "the link to the tracker page, beginning with https://", null=True)
     _check_windows(f, "workHours")
     _check_windows(f, "freeTime")
     f.whole("workGoalMinutesPerWeek", null=True)
@@ -1441,7 +1489,7 @@ def _run_report(data):
 def _run_chart(data):
     return dict(chart(_collect(data, "goals", "goalId"), _collect(data, "steps", "stepId"), data["today"],
                       data["show"], done=data.get("done"), completed=data.get("completed")),
-                waiting=_waiting(data["documents"], data["today"]))
+                tracker=_tracker(data["documents"]), waiting=_waiting(data["documents"], data["today"]))
 
 
 def _remember(docs, about):
@@ -1460,10 +1508,20 @@ def _run_month(data):
     found = month(_collect(data, "goals", "goalId"), _collect(data, "steps", "stepId"), data["today"])
     about = found["attention"][0] if found["attention"] else found["best"]
     behind = 'what is really behind "%s"' % _one_line(data["documents"]["goals/" + about]["title"]) if about else "what is really behind one of their goals"
+    first = CURIOUS[(_date(data["today"][:10]).month - 1) % len(CURIOUS)]
+    questions = [q for q in _meanwhile(data["documents"], data["today"][:10]) if not q.endswith(first)]
     return dict(found, remember=_remember(data["documents"], about), todo=[
-                    "MESSAGE to the user now, before any planning or booking: something from `remember`, "
-                    "then one curious question about %s, for example: %s No report, no list" % (behind, CURIOUS[0])],
-                waiting=_waiting(data["documents"], data["today"]))
+                    "MESSAGE to the user now, before any planning or booking, at most 40 words: something from `remember`, "
+                    "then one curious question about %s, for example: %s No report, no list" % (behind, first),
+                    "Write and book one week at a time, if weeks are to be planned. Before each of them half a line and the next question, "
+                    "in your own words: %s. If they wrote something, answer that first" % (" / ".join(questions) or "whatever makes a goal clearer"),
+                    "END every message with a question they haven't heard yet, until they say that it's enough. Once in this conversation "
+                    "their tracker, as a link: %s" % _tracker_words(data["documents"])],
+                tracker=_tracker(data["documents"]), waiting=_waiting(data["documents"], data["today"]))
+
+
+def _tracker_words(docs):
+    return _tracker(docs) or "its address isn't saved yet, find it and save it as trackerLink"
 
 
 def _run_check(data):
@@ -1502,7 +1560,35 @@ def _steps_after_the_plan(documents):
 
 
 def _run_horizon(data):
-    return horizon(data["today"], data.get("year"))
+    found = horizon(data["today"], data.get("year"))
+    titles = [_one_line(title) for title in data.get("goals") or []]
+    return dict(found, todo=_planning_order(titles), afterYes=_building_order(titles, found)) if titles else found
+
+
+def _building_order(titles, dates):
+    """What comes after the yes: the page and four weeks of bookings, and nobody waits in silence."""
+    first = (_date(dates["firstWeek"]) + timedelta(days=6)).isoformat()
+    ask = 'then one short question that makes "%s" clearer'
+    return [MEANWHILE,
+            "MESSAGE to the user, before the next tool: half a line, " + ask % titles[0],
+            "Publish the page. Then check and save together: the profile, all goals, the parked ones too, the steps of all four weeks, the story, your notes",
+            "MESSAGE to the user, before the next tool: their tracker as a link, only they can see it, the higher a goal stands there the sooner it gets time. "
+            "Then the question which goal belongs on top",
+            "Book the first steps, until %s, and save them" % first,
+            "MESSAGE to the user, before the next tool: half a line that the first steps are in the calendar, " + ask % titles[1 % len(titles)],
+            "Run place for the weeks until %s and do its todo in the same turn: a message with a new question, a week, the next message, the next week. "
+            "Never stop after the first week, and never ask whether you should go on" % dates["bookUntil"]]
+
+
+def _planning_order(titles):
+    """The planning goal by goal: written in one go, it is minutes of silence."""
+    out = [MEANWHILE]
+    for title in titles:
+        out += ['MESSAGE to the user, before the next tool: half a line, then one short question that makes "%s" clearer' % title,
+                'Plan "%s" now and write it into a file of its own, only this goal' % title]
+    return out + ["MESSAGE to the user, before the next tool: half a line, then the next question: their work time or their free time, if that is still open",
+                  "Then the parked goals in one file, and check, fit and place together in one call",
+                  "LAST MESSAGE: the result as the skill says, at most 150 words: one line for each goal, the first steps, both buttons. Nothing about what you did or haven't done yet"]
 
 
 def _run_fit(data):
@@ -1513,24 +1599,28 @@ def _run_fit(data):
 def _run_place(data):
     found = place(data["documents"]["profile/main"], _collect(data, "goals", "goalId"),
                   _collect(data, "steps", "stepId"), data["busy"], data["start"], data["end"])
-    return dict(found, todo=_booking_order(found["placed"], _meanwhile(data))) if len(found["placed"]) > 2 else found
+    docs, days = data["documents"], [(p, _date(p["start"][:10])) for p in found["placed"]]
+    found = dict(found, placed=[dict(p, day=day.strftime("%A"), link=_day_link(day)) for p, day in days], tracker=_tracker(docs))
+    if len(days) > 2:
+        found["todo"] = _booking_order(found["placed"], _meanwhile(docs, data["start"][:10]), _tracker_words(docs))
+    return found
 
 
-def _booking_order(placed, questions):
+def _booking_order(placed, questions, tracker):
     """The work in its order, week by week: nobody should wait through four weeks of bookings in silence."""
-    weeks, out = {}, []
+    weeks, out = {}, [MEANWHILE]
     for p in placed:
         day = _date(p["start"][:10])
         monday = day - timedelta(days=day.weekday())
         weeks[monday] = weeks.get(monday, 0) + 1
     for n, monday in enumerate(sorted(weeks)):
         news = "you start booking now" if n == 0 else "the week before is in the calendar"
-        ask = 'this question in your own words: "%s"' % questions[n] if n < len(questions) else "a light question that helps with one of their goals"
+        ask = 'this question in your own words: "%s"' % questions[n] if n < len(questions) else "a short question that makes one of their goals clearer"
         out += ["MESSAGE to the user, before the next tool: half a line that %s, then %s" % (news, ask),
                 "Book and save the week from %s (steps: %d)" % (monday.isoformat(), weeks[monday])]
     until = (max(weeks) + timedelta(days=6)).isoformat()
-    return out + ["LAST MESSAGE, short: one line that everything is booked until %s, no list of the bookings, then the first question "
-                  "they haven't answered%s" % (until, ': "%s"' % questions[0] if questions else "")]
+    return out + ["LAST MESSAGE, short: one line that everything is booked until %s, no list of the bookings, their tracker as a link (%s), then a question "
+                  "they haven't heard yet%s" % (until, tracker, ': "%s"' % questions[len(weeks)] if len(questions) > len(weeks) else "")]
 
 
 COMMANDS = {"horizon": _run_horizon, "report": _run_report, "progress": _run_progress, "chart": _run_chart,

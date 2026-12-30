@@ -48,10 +48,22 @@ Check-ins happen when you ask for them. This version doesn't send daily reminder
 - Starting Monday also keeps notes there about how to help you. Ask "What do you know about me?" to see them.
 - It reads your Google Calendar to find free time. It changes or removes only the events it booked itself.
 - The plugin has no server of its own, and its author receives none of your data. The tracker page loads its font from Google Fonts.
+- Everything in detail, and how to delete it: [privacy policy](https://github.com/Eovil246O1/starting-monday/blob/main/plugin/PRIVACY.md).
+
+## Try a whole year in a few hours
+
+Want to see how the coach is in March or December, before you trust it with your real goals? Open a new chat and write **"Test 911911"** with a few goals. Then travel with "evening", "next day", "next week", "next month" or "next year", and stop with "end test".
+
+The test has a tracker of its own. Its bookings go into your calendar with "🧪 TEST" in front, don't block your time and have no reminders. "End test" removes them and the test tracker after your yes. Your real goals and appointments are never changed.
 
 ## Good to know
 
 Starting Monday is a coach, not a doctor or a therapist. Talk to a professional about pain, an illness or a health condition before you follow a training plan.
+
+## Help
+
+- **Nothing happens?** Ask "Starting Monday, are you there?" It checks the plugin and your calendar, and says what to do next.
+- **Something doesn't work, or you found a security problem?** Open an issue at [github.com/Eovil246O1/starting-monday/issues](https://github.com/Eovil246O1/starting-monday/issues). Issues are public, so please leave out anything personal.
 
 ## Licence
 

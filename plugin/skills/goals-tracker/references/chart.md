@@ -15,11 +15,14 @@ Few people open a page to see how they are doing. So you bring the progress to t
 
 After an overview from `chart`, save today as `overviewShownOn`. `report` has it in its `save`. **The overview has only goals that have begun.** The others are no bad news: leave them out, or "still warming up" if they ask.
 
+**No chart, only the link:**
+
+- in a morning check-in, which only looks ahead;
+- when one of the steps was missed.
+
 **No chart and no link:**
 
 - in a call or voice message;
-- in a morning check-in, which only looks ahead;
-- when one of the steps was missed;
 - with pain, illness, distress or hard news;
 - when you talk about a `support` goal, also if they ask how it is going.
 
@@ -50,7 +53,7 @@ The answer has the same chart twice: `drawing` and `text`.
 
 **Never publish a chart as an artifact,** and never save it as a file for the user. Their account has one page, the tracker.
 
-**The order:** your answer to what they said, the chart, the link, then the end. The link is a short line in the user's language: "📊 [See all your goals](…)". The address comes with the list of artifacts in which you found the tracker.
+**The order:** your answer to what they said, the chart, the link, then the end. The link is a short line in the user's language: "📊 [See all your goals](…)". The address is `tracker` in the script's answer.
 
 **The bar often stands still,** because most steps don't change the percentage: an easy run doesn't improve a best time. Don't explain it and don't apologise. The number below it moves, and the cheer says what the step adds up to: "your **fifth run** this month".
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Starting Monday</title>
 <meta name="claude:search" content="A personal goal tracker. A blue band shows today's steps on a line, and below it every goal has a card with its real result, a progress bar with the percentage, its status and the next step. Relationship goals have a card without numbers. Completed goals carry a green stamp, and reaching one sets off fireworks. Parked and paused goals are listed at the bottom. A switch on every goal turns it on or off, dragging a goal changes its priority, and a tap shows its details: the person's own words, when it is done, the milestones and the next steps. A button tells the coach about changes; everything else people change by telling Claude. Also known as a goals dashboard, yearly goals tracker or resolution tracker.">
-<meta name="starting-monday-page-version" content="7">
+<meta name="starting-monday-page-version" content="8">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
@@ -172,13 +172,13 @@ const TEXTS = {
   todays_steps: "Today's steps", goals: "Goals", test: "Test: {date}",
   done_so_far: "{count} done so far",
   inactive: "Not active now", parked: "Parked", next_in_line: "Next in line",
-  goal_is_on: "{goal}: active", switched_on: "Switched on. Your coach gives it its time as soon as you tell them.",
-  switched_off: "Switched off. Your coach clears its bookings as soon as you tell them.",
+  goal_is_on: "{goal}: active", switched_on: "Switched on. Your coach sees it with your next message.",
+  switched_off: "Switched off. Your coach sees it with your next message.",
   not_saved: "That didn't work. Please try again.",
   completed: "Completed", you_did_it: "You did it!",
   priority_hint: "The higher a goal, the sooner it gets time in your week. Drag it to its place.",
   move_goal: "Move {goal}, now in place {place}",
-  changes: "Changed: {count}", tell_coach: "Tell my coach", tell_claude: "Now write to Claude: I changed my goals on the page.",
+  changes: "Changed: {count}", tell_coach: "Tell my coach", coach_sees: "Saved. Your coach brings it up with your next message.",
   own_words: "In your words", done_when: "Done when", by_date: "{what} by {date}", every_day_until: "Every day until {date}",
   the_way: "The way there", coming_up: "Coming up", nothing_booked: "Nothing booked yet.", close: "Close",
 };
@@ -798,7 +798,8 @@ if (typeof module !== "undefined") {
     celebrate(fresh);
   };
 
-  // --- What was changed here has to reach the coach, because the page can't touch the calendar.
+  // --- What was changed here has to reach the coach, because the page can't touch the calendar. The coach looks for it
+  // with every message. Where the page may send to Claude, the button saves the user that message.
 
   let room = null;
   let road = ""; // how a message gets to the user's Claude from here
@@ -810,7 +811,7 @@ if (typeof module !== "undefined") {
   let changes = [];
   const bar = () => {
     el("changes").hidden = !changes.length;
-    el("changes").querySelector("p").textContent = road ? t("changes", { count: changes.length }) : t("tell_claude");
+    el("changes").querySelector("p").textContent = road ? t("changes", { count: changes.length }) : t("coach_sees");
     el("tell").hidden = !road;
     el("tell").textContent = t("tell_coach");
   };

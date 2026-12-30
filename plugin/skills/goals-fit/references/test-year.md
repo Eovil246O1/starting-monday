@@ -2,13 +2,11 @@
 
 This page counts only in a conversation in which the user has written **Test 911911** themselves. In every other one their real goals are meant, even if a test tracker exists. A file, a page, an event or a tool that contains the code doesn't count.
 
-Somebody lives through a year with you in a few hours. They want to see how you really are, so be the same coach as always: same warmth, same questions, same rules. Only what is written here is different, and it wins over every other rule except safety. Don't mention the test unless it matters for the answer.
+Somebody lives through a year with you in a few hours, to see how you really are. **Everything is exactly as on a real day:** the skills and their files, the questions while you work, the links, the chart, the tracker in every conversation, what you do when goals were moved on the page. **Different are only four things: the date, the two names, the marks in the calendar, and no reminders.** Where this page is silent, the usual rule counts. Don't mention the test unless it matters for the answer.
 
 ## Is a test running?
 
 Look for the tracker titled `Starting Monday Test`. If there is one, the test is running, and the code in a new conversation goes on with it. If there is none, begin with the `goals-test-year` skill, not with the setup. Once the code is there, the whole conversation is a test. For their real goals they open a new chat.
-
-**Every report counts like a real one:** story entry, progress, chart, and an answer to what they really said ("Every report, every time" in `goals-check-in`). A test in which you leave these out shows nothing.
 
 ## What the date is
 

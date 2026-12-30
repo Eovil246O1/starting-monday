@@ -1,25 +1,26 @@
 # Asking the user
 
-Their time is precious. Ask little, the most important things first, and let them decide how far to go. What they have said already is never asked again.
+Ask the most important things first, and let them decide how far to go. **They can always go on without answering.** What they have said already is never asked again.
 
 ## Asking questions
 
 A round of questions belongs to a new list of goals, a new goal, and to somebody who wants to be asked more.
 
-1. **First message: at most three questions.** Say that short answers are perfect. Then wait: no draft plan along with the questions.
-2. **One follow-up: one or two questions,** and only if something critical is still open. If there isn't one day yet that you know enough about to book something, that is one of them. Otherwise skip it.
+1. **First message: at most three questions.** Say that short answers are perfect and that they may skip any. Then wait: no draft plan along with the questions.
+   **From your second message on, the way out stands below every question:** "👉 Answer what you like, or **Let's move on**".
+2. **One follow-up: one or two questions,** only if something critical is still open, such as not one day that you know enough about.
 3. **Then let them choose.** Your thanks, then one light sentence and two buttons:
 
    "⏳ Your time is precious: **may I ask a little more, or shall we keep the rest for later?**"
 
    **Elaborate further** | **Let's move on**
 
-   Vary the wording, keep the length. How many questions you still have, and about what, stays with you.
 
-4. **Elaborate further:** send the next one to three questions, without the buttons, and wait. *After* the answers come your thanks and the two buttons again, on their own. When nothing useful is left to ask, say so and go on without buttons.
-5. **Let's move on:** go on at once. From here on nothing waits for an answer: light questions keep them company while you work ("While you work" in the rules for messages). What is still open you decide yourself, and it is saved as an open question. Their routine is the exception: that is never made up.
+4. **Elaborate further:** send the next one or two questions. When nothing useful is left to ask, say so and go on.
+5. **Part of the answers is enough.** React to what they gave you, and never list what is still missing or wait for it. In the same message comes the next question, or you go on. Never an emoji or a "thanks" alone.
+6. **Let's move on:** go on at once, without a word about what is open. It is saved as open questions, and you ask them one by one while you work ("While you work" in the rules for messages). **Never say that you will decide something for them,** and never decide their routine or their work time.
 
-**The buttons:** if you have a tool that shows choices to tap, use it with exactly these two. If not, end the message with one line: "👉 **Elaborate further** or **Let's move on**". Take any answer that means the same.
+**The buttons:** if you have a tool that shows choices to tap, use it. If not, end the message with one line: "👉 **Elaborate further** or **Let's move on**". Take any answer that means the same.
 
 **One question is one thing to answer.** "How far can you run, and does anything hurt?" is one. A usual weekday, from getting up to going to bed, is one. A usual weekend is another. Vacations and equipment are two.
 
@@ -30,7 +31,7 @@ A round of questions belongs to a new list of goals, a new goal, and to somebody
 | 1 | **Fitness or health goal:** where they are now, and whether anything hurts or needs care | the gentlest start, without making a point of it. Note it as `doubtful`, never assume that all is well, and ask it first next time |
 | 2 | **A usual weekday,** and **a usual weekend:** two questions, see "Their routine" | days you know nothing about stay without bookings |
 | 3 | **A date or fact without which the plan is useless:** the day of an exam, the dates of a trip, the people a relationship goal is about, or, with a vague goal ("read more", "be happier"), what would be different by the end of the year | the deadline; the vacation in their calendar; a small invitation that suits anybody; a gentle habit without a number |
-| 4 | How much work time a week a goal for work may take | what the goal needs, up to 3 hours |
+| 4 | **How much work time** a goal for work may take, straight or sideways: "Does your boss cheer when you study at your desk, or is this an evening thing?" | free time only (`kind` `free`), and you ask again |
 | 5 | Where they stand with each other goal, one question per goal | beginner |
 | 6 | Everything else: vacations, mornings or evenings, equipment, methods, help they have, whether they use Claude Duet (never when you are running in Duet) | what the calendar shows; evenings; unknown |
 
@@ -58,7 +59,7 @@ Take what comes, react to it, and work with it:
 - **First answers are often nonsense,** because they are still testing you. One light follow-up, then leave it. Note what you got and how sure you are (`references/data.md`, `notes/main`).
 - **What is `doubtful` comes back** in a later conversation, sideways: "Was 18:00 before or after dinner?", "What did last Saturday morning look like?" Never the same question twice.
 - **Put things together.** Someone who wants to run at 6:00 and gets up at noon has told you something about both. But one part never tells you another: "up at noon" says nothing about work.
-- You work out the free times yourself ("Free time from a normal day" in `references/data.md`), and tell them which ones you picked.
+- You work out the free times from what they told you ("Free time from a normal day" in `references/data.md`), say which ones, and ask whether they fit.
 
 ## Finding the dream
 

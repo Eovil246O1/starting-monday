@@ -8,14 +8,14 @@ Only after the user agreed to start.
 2. Copy `assets/tracker.html` to your working folder, unchanged. Publishing straight from the skill's folder doesn't work everywhere.
 3. Publish the copy as a new private artifact titled `Starting Monday`.
 4. Declare what the page may use: `{"db": {"rules": [{"path": "", "read": "owner", "write": "owner"}]}, "room": {}}`. The first is saved data that only the owner can read and change, the second lets the button "Tell my coach" reach you.
-5. Write `profile/main`, with `pageVersion` set to the number in the page's `starting-monday-page-version` tag and `pageTexts` as "The language of the page" says. Read it back.
+5. Write `profile/main`, with `pageVersion` set to the number in the page's `starting-monday-page-version` tag, the page's address as `trackerLink`, and `pageTexts` as "The language of the page" says. Read it back.
 6. Give the user the link, and say that only they can see the page.
 
 If saved data can't be turned on, say so and stop. Don't keep goals anywhere else instead.
 
 ## Update it
 
-When `pageVersion` in the profile is lower than the number in the `starting-monday-page-version` tag of `assets/tracker.html`, **first** make sure that the artifact declares both parts of step 4, with exactly these rules, and **then** publish the new page **to the same artifact**, without a new title. Saved data stays as it is. Then save the new `pageVersion`, and `pageTexts` as "The language of the page" says. Never publish a second tracker, and never go back to an older page.
+When `pageVersion` in the profile is lower than the number in the `starting-monday-page-version` tag of `assets/tracker.html`, **first** make sure that the artifact declares both parts of step 4, with exactly these rules, and **then** publish the new page **to the same artifact**, without a new title. Saved data stays as it is. Then save the new `pageVersion`, `trackerLink`, and `pageTexts` as "The language of the page" says. Never publish a second tracker, and never go back to an older page.
 
 ## What the user can do there
 
@@ -24,7 +24,7 @@ When `pageVersion` in the profile is lower than the number in the `starting-mond
 - **Tap it** for its details: their words, when it is done, the way there, what comes next.
 - **Completed goals** get a green stamp and fireworks, once.
 
-A change is saved at once, but the page can't plan or touch the calendar, and nothing wakes you when it is closed. So it offers **"Tell my coach"**, which sends you the changes. Without that button, you find them as "Changed on the page" in `references/data.md` says.
+A change is saved at once, but the page can't plan, touch the calendar or call you. **So you look for changes yourself,** as "Changed on the page" in `references/data.md` says. Where it can, the page also shows **"Tell my coach"**, which sends them to you.
 
 ## The language of the page
 
@@ -73,8 +73,8 @@ The page shows its own words, such as "On track", in the language saved in the p
   "parked": "Parked",
   "next_in_line": "Next in line",
   "goal_is_on": "{goal}: active",
-  "switched_on": "Switched on. Your coach gives it its time as soon as you tell them.",
-  "switched_off": "Switched off. Your coach clears its bookings as soon as you tell them.",
+  "switched_on": "Switched on. Your coach sees it with your next message.",
+  "switched_off": "Switched off. Your coach sees it with your next message.",
   "not_saved": "That didn't work. Please try again.",
   "completed": "Completed",
   "you_did_it": "You did it!",
@@ -82,7 +82,7 @@ The page shows its own words, such as "On track", in the language saved in the p
   "move_goal": "Move {goal}, now in place {place}",
   "changes": "Changed: {count}",
   "tell_coach": "Tell my coach",
-  "tell_claude": "Now write to Claude: I changed my goals on the page.",
+  "coach_sees": "Saved. Your coach brings it up with your next message.",
   "own_words": "In your words",
   "done_when": "Done when",
   "by_date": "{what} by {date}",

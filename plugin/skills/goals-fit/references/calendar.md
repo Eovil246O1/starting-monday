@@ -22,8 +22,8 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/plan_engine.py place < input.json
  "documents": {"profile/main": {}, "goals/run-10k": {}, "steps/run-10k-2027-01-04-1": {}}}
 ```
 
-- `start`: **now**, as a moment such as `2027-01-06T20:45`, or the Monday of the first written-out week if that is later. With only today's date, a step could land on an hour that is already over.
-- `end`: the **Sunday** at the end of the fourth week, counting the week of `start` as the first. Ending in the middle of a week would squeeze its steps into the first days.
+- `start`: **now**, as a moment such as `2027-01-06T20:45`, or the day on which the plan starts if that is later.
+- `end`: the **Sunday** at the end of the fourth week, for a new plan `bookUntil` from `horizon`. Ending in the middle of a week would squeeze its steps into the first days.
 - `documents`: the profile, **all** goals and all steps of these weeks, exactly as saved.
 - `busy`: everything between the two dates, all pages of it, from the main calendar, from the one in `calendarId`, and from any other calendar the user goes by. Leave out events with the line `Starting Monday Test step:`, they are only a trial. Local times without the offset (`2027-01-05T18:00:00+01:00` becomes `2027-01-05T18:00`). If an event is in another time zone, convert it first. `free` is true when the event leaves the user's time open. For an event with a time, take what the calendar shows. For a **whole-day entry marked as free, go by its title**, because calendars mark every new whole-day entry as free: a birthday, a public holiday or a reminder leaves the day open (`true`), but a journey, a day off somewhere else, a conference or guests don't (`false`). If the title doesn't tell, ask.
 - It places steps in state `planned` or `no_room` of active goals. To move a step to another week, set its `weekOf` to that Monday first, and its state to `planned`. Leave its old event out of `busy`, or its own time counts as taken.
@@ -40,7 +40,7 @@ It keeps work steps in work hours, free-time steps in free time and trips in vac
 | `week_over` | its week has passed and it never got a time | offer another week, or to drop it |
 | `too_long` | the trip is longer than what is left of the vacation | say how many days are left; never shorten a trip on your own |
 
-`todo` is the order of your work: a message with a question, a week, the next message, the next week. **Do it in exactly this order** ("Book while you talk").
+Each time in `placed` has its weekday and its `link`. `todo` is the order of your work: a message with a question, a week, the next message, the next week. **Do it in exactly this order** ("Book while you talk").
 
 `no_free_time` and `no_work_hours` mean the hours are unknown for all of these dates. Ask the same way. Never guess, and never leave the weeks empty without a word.
 
@@ -48,7 +48,7 @@ It keeps work steps in work hours, free-time steps in free time and trips in vac
 
 Only steps are booked. **Milestones are never booked:** they stay in the tracker, and the check-ins remind the user of them.
 
-**First a message, before any tool:** one line and one question ("While you work" in `references/messages.md`). Then write little, and book many at once.
+**First a message, before any tool:** half a line and one question ("While you work" in `references/messages.md`).
 
 1. **Look once.** Read all events of the period in one go, you need them for `busy` anyway. An event with the line `Starting Monday step: <stepId>` is already booked: save its ID on the step and don't make a second one.
 2. **Book a whole week at a time:** all its events in **one message with several calls side by side**, never one after another. Each event:
@@ -67,10 +67,10 @@ If an event can't be created, leave the step as it was, go on with the others, a
 Steps of the coming four weeks in state `planned` are your queue: nothing else has to be remembered, and any later conversation can go on with it. "While you work" in `references/messages.md` says how the talk goes meanwhile.
 
 - **If you can start a helper that works in the background,** give it the queue: the tracker, the list from `place` with stepIds and times, and the section "Booking" above. Until it is finished, change no steps yourself, only collect what should change.
-- **Otherwise take turns.** In every answer, send your words with the next question, and book the next week **after** them in the same turn.
-- **One question is not enough for four weeks.** Follow `todo`: after each week that is in, its line and the next question, also when the last one is still open: "✅ Week 2 is in. And the guitar: **is there one at home, or do we borrow?** 🎸"
+- **Otherwise take turns:** your words with the next question first, the next week **after** them in the same turn.
+- **One question is not enough for four weeks.** Follow `todo`: after each week that is in, the next question, also when the last one is still open: "✅ Week 2 is in. And the guitar: **is there one at home, or do we borrow?** 🎸"
 - If they don't answer, go on until all is booked. Only in the monthly moment do weeks 2 to 4 wait for the talk, and a follow-up remembers them.
-- **The last line** says that it is all done and until when: "✅ **Everything is booked until 31 January.**"
+- **The last message:** all done and until when, their tracker as a link, and a new question: "✅ **Booked until 31 January,** [your tracker](https://claude.ai/…) has it all. **Who hears your first chord?**"
 
 ## When the calendar and the tracker disagree
 

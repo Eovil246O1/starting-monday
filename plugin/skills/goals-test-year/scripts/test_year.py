@@ -7,7 +7,8 @@
 The files are what the database tools saved: one {"id", "data", "version"} per line. "busy" is what
 is in the calendar besides the steps of the test, as in plan_engine.py. The answer:
 
-    {"now": "2027-02-01T07:00", "summary": {...}, "batches": [[{"op", "path", "file_path", "ifVersion"}]]}
+    {"now": "2027-02-01T07:00", "todo": [...], "summary": {...}, "chart": {...}, "tracker": "https://...", "waiting": [...],
+     "batches": [[{"op", "path", "file_path", "ifVersion"}]]}
 
 Each batch is ready for one call that writes files to the database. The test date is in the last one,
 so a jump that was interrupted can simply be repeated from fresh files.
@@ -28,6 +29,10 @@ from plan_engine import EngineError
 
 JUMPS = ("evening", "day", "week", "month", "year")
 FILLED = ("week", "month", "year")
+GOES_ON = {  # after a jump the test is an ordinary day again, with the skill that this day needs
+    "evening": "goals-check-in: the evening, how did today go?", "day": "goals-check-in: the morning of a new day",
+    "week": "goals-schedule: top up the next four weeks", "month": 'goal-plan, "The next weeks": the talk at the turn of the month',
+    "year": "goals-start: what comes with the new year"}
 DONE, PARTLY = 0.75, 0.83  # below the first: done, below the second: partly, the rest: missed
 IDLE_AFTER = 35  # so many days without a step mean that the goal was parked, not that its steps are rare
 SLOWEST, FASTEST = 0.8, 1.1  # how much of the way to the target a goal makes in its time
@@ -72,7 +77,7 @@ def arrival(now, to, morning, evening):
 
 
 def jump(documents, to, busy=()):
-    """{"now", "changed": {path: document}, "summary"}. What was given stays as it is."""
+    """{"now", "changed": {path: document}, "summary", "chart", ...}. What was given stays as it is."""
     profile = documents["profile/main"]
     now = profile.get("testNow")
     if not now:
@@ -83,12 +88,26 @@ def jump(documents, to, busy=()):
     if to in FILLED:
         skipped.fill()
     skipped.finish()
+    shown = skipped.chart() if to in FILLED else None
     changed = {p: d for p, d in skipped.documents.items() if d != documents.get(p)}
     old = plan_engine._run_check({"documents": documents})["problems"]
     problems = [p for p in plan_engine._run_check({"documents": skipped.documents})["problems"] if p not in old]
     if problems:  # faults that were there before are the coach's, and part of what the test shows
         raise EngineError("bad_documents", "; ".join(problems[:5]))
-    return {"now": then, "changed": changed, "summary": skipped.summary()}
+    summary, link = skipped.summary(), plan_engine._tracker(documents)
+    return {"now": then, "todo": _todo(to, summary["reached"], plan_engine._tracker_words(documents)), "summary": summary, "chart": shown,
+            "tracker": link, "waiting": plan_engine._waiting(skipped.documents, then[:10]), "changed": changed}
+
+
+def _todo(to, reached, tracker):
+    """What comes now, in its order: the news like on a real day, then the skill that goes on."""
+    out = ["Save all `batches`, in their order"]
+    if reached:
+        out.append('MESSAGE to the user, for each goal in `reached` alone: the skill goals-check-in, "A goal is reached"')
+    if to in FILLED:
+        out.append("MESSAGE to the user, before the next tool, at most 40 words: the new date, two or three short lines of news from `summary`, "
+                   "the chart, their tracker as a link (%s), then one short question about a goal" % tracker)
+    return out + ["Go on exactly as on a real day, there is no other ending: open the skill " + GOES_ON[to]]
 
 
 class _Skipped:
@@ -264,6 +283,14 @@ class _Skipped:
         progress = plan_engine._run_progress({"today": self.then[:10], "documents": self.documents})["goals"]
         for name, g in self.goals.items():
             g["progress"] = progress[name]
+
+    def chart(self):
+        """All goals together, as after a week in real life, or None if nothing has begun."""
+        shown = plan_engine._run_chart({"today": self.then[:10], "documents": self.documents, "show": "overview"})
+        if not shown["shown"]:
+            return None
+        self.profile["overviewShownOn"] = self.then[:10]
+        return {k: shown[k] for k in ("shown", "drawing", "text")}
 
     def summary(self):
         goals = {}
