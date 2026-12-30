@@ -4,11 +4,24 @@ Tell Claude your goals. Starting Monday turns them into real plans, checks what 
 
 ## Getting started
 
-1. Install the plugin. In Claude Code, type:
+1. Install the plugin, in one of two ways:
+
+   **In the Claude app or on the website.** Use a computer for this step:
+
+   1. Open [claude.ai/customize/plugins](https://claude.ai/customize/plugins), or **Customize** and then **Plugins** in the desktop app.
+   2. Click **Add**, then **Add marketplace**, then **Add from a repository**.
+   3. Enter `Eovil246O1/starting-monday`.
+   4. Select **Starting Monday** in the list of plugins and click **Add**.
+
+   After that it also works in your chats on the phone.
+
+   **In Claude Code.** Type:
 
    ```
    /plugin install starting-monday --marketplace Eovil246O1/starting-monday
    ```
+
+   This installs it only in Claude Code, not in the app.
 
 2. In Claude, open Settings, then Connectors, and connect Google Calendar.
 3. Open a new chat and say "My goals are…", then list them.
